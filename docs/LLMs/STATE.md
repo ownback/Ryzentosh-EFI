@@ -10,7 +10,7 @@ is unchanged. Hardware test passed; the soak is running.
 - **E1 (#4):** the live `EFI/OC` is imported as dotfiles.
   - `config.plist` has identity placeholders and no AMD_Vanilla patches; `kernel-patches.json` pins them and
     `tools/efi-stage` injects them.
-  - The SSDTs (+ `.dsl`) and the UTBMap USB map are in git. The 36 binaries are pinned in `EFI/BINARIES.sha256`, and
+  - The SSDTs (`.aml`; sources in Ryzentosh-ACPI) and the UTBMap USB map are in git. The 36 binaries are pinned in `EFI/BINARIES.sha256`, and
     `docs/LLMs/KEXTS.md` covers every one of them plus the boot-args. All boot-args are kept (`debug=0x100` until #6).
   - **Accepted without a test boot** (owner rule "Test reboots": reboot only when boot-relevant bytes change). The
     Orchestrator staged with `--apply` on 2026-11-27 20:17 onto the internal `EFI/OC`.
