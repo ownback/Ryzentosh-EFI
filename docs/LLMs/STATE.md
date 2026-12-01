@@ -10,7 +10,7 @@ is unchanged. Hardware test passed; the soak is running.
 - **E1 (#4):** the live `EFI/OC` is imported as dotfiles.
   - `config.plist` has identity placeholders and no AMD_Vanilla patches; `kernel-patches.json` pins them and
     `tools/efi-stage` injects them.
-  - The SSDTs (+ `.dsl`) and the UTBMap USB map are in git. The 36 binaries are pinned in `EFI/BINARIES.sha256`, and
+  - The SSDTs (`.aml`; sources in Ryzentosh-ACPI) and the UTBMap USB map are in git. The 36 binaries are pinned in `EFI/BINARIES.sha256`, and
     `docs/LLMs/KEXTS.md` covers every one of them plus the boot-args. All boot-args are kept (`debug=0x100` until #6).
   - **Accepted without a test boot** (owner rule "Test reboots": reboot only when boot-relevant bytes change). The
     Orchestrator staged with `--apply` on 2026-11-27 20:17 onto the internal `EFI/OC`.
@@ -33,7 +33,7 @@ is unchanged. Hardware test passed; the soak is running.
   - RyzentoshCPU absorbs AppleMCEReporterDisabler and the Hypervisor backend; RyzentoshPlatform absorbs NVMeFix, the USB
     map and RestrictEvents' jobs.
 - The SSDTs come from Ryzentosh-ACPI (MIT, one SSDT per purpose). `EFI/OC/ACPI/*.aml` is byte-identical to the v0.1.0
-  release assets (da5bf6ea…, f651e3f7…; the Orchestrator hashed the live ESP too). `acpi/*.dsl` stays as a reference copy.
+  release assets (da5bf6ea…, f651e3f7…; the Orchestrator hashed the live ESP too). The `acpi/*.dsl` reference copy is removed (docs PR).
 - The Root Orchestrator files issues only in ownback/Ryzentosh. Issues, comments and PR notes in this repo are the
   Lead's job.
 

@@ -4,7 +4,7 @@ Ryzentosh-EFI, Copyright (c) 2026 ownback and the Ryzentosh contributors. Licens
 
 Third-party material (see PROVENANCE.md):
 
-- `acpi/*.dsl` and `EFI/OC/ACPI/*.aml` (as released by Ryzentosh-ACPI v0.1.0), `EFI/OC/Kexts/UTBMap.kext` and parts of `EFI/OC/config.plist`: Copyright (c) 2026
+- `EFI/OC/ACPI/*.aml` (as released by Ryzentosh-ACPI v0.1.0), `EFI/OC/Kexts/UTBMap.kext` and parts of `EFI/OC/config.plist`: Copyright (c) 2026
   Vermilion contributors, MIT License (`LICENSES/MIT-Vermilion.txt`).
 - `EFI/OC/config.plist` structure and defaults: OpenCorePkg, Copyright (c) The HermitCrabs Lab, Download-Fritz, savvas,
   vit9696 and others (full list in the license file), BSD-3-Clause (`LICENSES/BSD-3-Clause-OpenCorePkg.txt`).

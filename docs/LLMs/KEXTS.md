@@ -62,8 +62,8 @@ RyzentoshWireless and RyzentoshGPU. AMFIPass, VermilionTrust and RyzentoshSSE ar
 
 The `.aml` files in git are the live bytes, byte-identical to the Ryzentosh-ACPI v0.1.0 release assets (the Orchestrator also
 hashed the live ESP). Their sources and build now live in Ryzentosh-ACPI (`src/`, `tools/build.sh`), which took them from
-this repo (originally Vermilion `efi/acpi`, MIT). `acpi/*.dsl` here is a byte-identical copy of Ryzentosh-ACPI `src/`,
-kept for reference; Ryzentosh-ACPI is the source of truth. New or changed SSDTs arrive as a Ryzentosh-ACPI release, one
+this repo (originally Vermilion `efi/acpi`, MIT). The reference copy that was in `acpi/` here is removed;
+Ryzentosh-ACPI is the source of truth. New or changed SSDTs arrive as a Ryzentosh-ACPI release, one
 EFI change at a time.
 
 ## Boot-args (`NVRAM/Add/7C436110-…/boot-args`)
