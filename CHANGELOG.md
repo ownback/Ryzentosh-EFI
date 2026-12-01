@@ -3,6 +3,7 @@
 Format: [Keep a Changelog](https://keepachangelog.com/). Release stages: research → alpha → beta → stable.
 
 ## [Unreleased]
+- E-WiFi3 W7 (#15): candidate. AirportMtkWlan 2.3.7 replaces MtkWirelessWifi 1.1.3; Bluetooth unchanged; `amtk_awdl_offchan=0` removed.
 - E-WiFi2 (#12): MtkWirelessWifi and MtkWirelessBT 1.1.1 → 1.1.3 (Dino-VN/MtkWireless). Binaries only; `config.plist` is unchanged.
 - Docs: end-state layout (owner decision 2026-11-27). KEXTS.md "Replaced by" names the end-state kexts (RyzentoshCPU, RyzentoshPlatform, RyzentoshWireless, RyzentoshGPU; Lilu and VirtualSMC stay; AMFIPass, VermilionTrust and RyzentoshSSE are removed). The SSDTs are sourced from Ryzentosh-ACPI v0.1.0 (byte-identical). No boot-relevant file changes.
 - E-WiFi (#9): AirportMtkWlan 2.3.3 (AWDL beta) tried and rejected. It was worse than MtkWirelessWifi 1.1.1 on Universal Clipboard Mac→iPhone, uplink and responsiveness. The live config is unchanged (E1); see KEXTS.md "Tried and rejected".
