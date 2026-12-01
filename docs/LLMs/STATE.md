@@ -8,9 +8,11 @@ E-WiFi3 (#15, part of ownback/Ryzentosh#2). Live and USB known-good: main b2b225
 ## E-WiFi3 (in flight)
 - **B7 (this branch, feat/ewifi3-b7):** official Arxusion v2.3.7-awdl-beta1 (a7c325fc, contains PR #42 + #44): AirportMtkBtPatcher →
   AirportMtkBtFw → AirportMtkWlan; MtkWirelessWifi, MtkWirelessBT, BlueToolFixup removed; `amtk_awdl_offchan=0` removed;
-  `bt_pcie_srs=1 bt-transport-override=0` added (test-only). Build review: GO with conditions (WIRELESS RB-W2 §13). Package review: pending. The owner accepted the
-  panic risk (Orchestrator, 2026-12-01).
-- **W7 (feat/ewifi3-w7):** v2.3.7 Wi-Fi only, today's Bluetooth kexts. Second choice, if B7's Bluetooth fails.
+  `bt_pcie_srs=1 bt-transport-override=0` added (test-only). Build review: GO with conditions (WIRELESS RB-W2 §13). Package review (Fable,
+  980fd22): APPROVE for staging and one supervised boot, not for adoption (the all-device USB hook is reject-level for shipped
+  code). The owner accepted the panic risk (Orchestrator, 2026-12-01). PR #20.
+- **W7 (feat/ewifi3-w7):** v2.3.7 Wi-Fi only, today's Bluetooth kexts. Second choice, if B7's Bluetooth fails. PR #21, 826569c:
+  Fable APPROVE as the fallback boot; its docs need updating before a merge.
 - **C′ (PR #18, d802e4f):** MtkWireless 1.1.3 without `amtk_awdl_offchan=0`, for the AP on ch 52.
 - Superseded: B (PR #16, e90b048, PR #44 build). Dry run only: D (feat/ewifi3-D, 72beb92, NO-GO). Package 1 (b43df9c).
 - Order: T1 (1.1.3, AP on ch 44) → B7 on ch 44 → W7 only if B7's BT fails.
@@ -19,6 +21,9 @@ E-WiFi3 (#15, part of ownback/Ryzentosh#2). Live and USB known-good: main b2b225
   running kexts patch 7 bluetoothd pages and 1 BlueTool page, so plain reads aren't trustworthy).
 - 1.1.3 baseline on ch 52: 98.8 / 45.5 Mbps and 377 RPM (medians; uplink 42.4-51.1), in control-plane
   `logs-local/ewifi3/baseline-ch52/`. Thresholds are 90 % of the owner's same-session baseline.
+- The internal ESP's `OC` and `OC.prev` hold `FSCK0000.000` instead of MtkWirelessBT's google-libsbc-LICENSE.txt (same bytes); verify
+  hashes after staging.
+- Next: the Orchestrator stages (lock), the owner tests at 17:00; then docs/merge or "Tried and rejected".
 - Workarounds to remove if adopted: #17. Docs PR #19 (acpi/*.dsl) waits; no merge on 2026-12-01.
 
 ## Done
