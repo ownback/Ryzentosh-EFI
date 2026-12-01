@@ -33,7 +33,7 @@ is unchanged. Hardware test passed; the soak is running.
   - RyzentoshCPU absorbs AppleMCEReporterDisabler and the Hypervisor backend; RyzentoshPlatform absorbs NVMeFix, the USB
     map and RestrictEvents' jobs.
 - The SSDTs come from Ryzentosh-ACPI (MIT, one SSDT per purpose). `EFI/OC/ACPI/*.aml` is byte-identical to the v0.1.0
-  release assets (da5bf6ea…, f651e3f7…; the Orchestrator hashed the live ESP too). `acpi/*.dsl` stays as a reference copy.
+  release assets (da5bf6ea…, f651e3f7…; the Orchestrator hashed the live ESP too). The `acpi/*.dsl` reference copy is removed (docs PR).
 - The Root Orchestrator files issues only in ownback/Ryzentosh. Issues, comments and PR notes in this repo are the
   Lead's job.
 
