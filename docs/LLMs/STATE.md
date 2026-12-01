@@ -1,10 +1,30 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-11-27 by the Project Lead for #4, #9 and #12 (claude-opus-5-5 / high).
+Updated: 2026-12-01 by the Project Lead for #15 (claude-opus-5-5 / high).
 
 ## Phase
-E-WiFi2 (#12): MtkWireless 1.1.1 → 1.1.3 (Wi-Fi + BT). Branch `feat/12-mtkwireless-1.1.3`. Binaries only; `config.plist`
-is unchanged. Hardware test passed; the soak is running.
+E-WiFi3 (#15, part of ownback/Ryzentosh#2). Live and USB known-good: main b2b2252 (MtkWireless 1.1.3). Nothing staged.
+
+## E-WiFi3 (in flight)
+- **B7 (this branch, feat/ewifi3-b7):** official Arxusion v2.3.7-awdl-beta1 (a7c325fc, contains PR #42 + #44): AirportMtkBtPatcher →
+  AirportMtkBtFw → AirportMtkWlan; MtkWirelessWifi, MtkWirelessBT, BlueToolFixup removed; `amtk_awdl_offchan=0` removed;
+  `bt_pcie_srs=1 bt-transport-override=0` added (test-only). Build review: GO with conditions (WIRELESS RB-W2 §13). Package review (Fable,
+  980fd22): APPROVE for staging and one supervised boot, not for adoption (the all-device USB hook is reject-level for shipped
+  code). The owner accepted the panic risk (Orchestrator, 2026-12-01). PR #20.
+- **W7 (feat/ewifi3-w7):** v2.3.7 Wi-Fi only, today's Bluetooth kexts. Second choice, if B7's Bluetooth fails. PR #21, 826569c:
+  Fable APPROVE as the fallback boot; its docs need updating before a merge.
+- **C′ (PR #18, d802e4f):** MtkWireless 1.1.3 without `amtk_awdl_offchan=0`, for the AP on ch 52.
+- Superseded: B (PR #16, e90b048, PR #44 build). Dry run only: D (feat/ewifi3-D, 72beb92, NO-GO). Package 1 (b43df9c).
+- Order: T1 (1.1.3, AP on ch 44) → B7 on ch 44 → W7 only if B7's BT fails.
+- Evidence: all imports resolve against 25G241 (one undeclared, `_thread_call_cancel_wait`, as in 2.3.3); 8 AWDL vtable slots and
+  the terminator match; AWDL is never allowed on a DFS channel; bluetoothd patterns checked against CodeDirectory page hashes (the
+  running kexts patch 7 bluetoothd pages and 1 BlueTool page, so plain reads aren't trustworthy).
+- 1.1.3 baseline on ch 52: 98.8 / 45.5 Mbps and 377 RPM (medians; uplink 42.4-51.1), in control-plane
+  `logs-local/ewifi3/baseline-ch52/`. Thresholds are 90 % of the owner's same-session baseline.
+- The internal ESP's `OC` and `OC.prev` hold `FSCK0000.000` instead of MtkWirelessBT's google-libsbc-LICENSE.txt (same bytes); verify
+  hashes after staging.
+- Next: the Orchestrator stages (lock), the owner tests at 17:00; then docs/merge or "Tried and rejected".
+- Workarounds to remove if adopted: #17. Docs PR #19 (acpi/*.dsl) waits; no merge on 2026-12-01.
 
 ## Done
 - **E1 (#4):** the live `EFI/OC` is imported as dotfiles.
@@ -37,8 +57,8 @@ is unchanged. Hardware test passed; the soak is running.
 - The Root Orchestrator files issues only in ownback/Ryzentosh. Issues, comments and PR notes in this repo are the
   Lead's job.
 
-## In flight
-- **E-WiFi2 (#12):** the candidate is at `temp/ewifi2-candidate/EFI/OC` (recipe beside it). Four files change, the
+## Earlier
+- **E-WiFi2 (#12, merged b2b2252, soak waived by the owner):** the candidate is at `temp/ewifi2-candidate/EFI/OC` (recipe beside it). Four files change, the
   MtkWirelessWifi/MtkWirelessBT executables and Info.plists; the libsbc license texts are unchanged.
   - The Info.plists are unchanged apart from the version, so the `Kernel/Add` entries stay. `amtk_awdl_offchan=0` stays:
     1.1.3 still reads it, and `idle_gap` is moot with it.
