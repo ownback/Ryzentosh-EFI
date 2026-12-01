@@ -18,5 +18,4 @@ External contracts: IOKit classes and properties, user-client selectors, plist k
 - ACPI tables come from Ryzentosh-ACPI releases (one SSDT per purpose); `EFI/OC/ACPI/*.aml` is v0.1.0.
 
 ## Boot-args other repos rely on
-- `phxdebug=1` (legacy VermilionBoot + live `phxboot`), `amtk_awdl_offchan=0` (MtkWirelessWifi, owned by Ryzentosh-WIRELESS),
-  `pci=0x8000000` (IOPCIFamily extended tags; RZ616 behind the chipset root port). See KEXTS.md.
+- `phxdebug=1` (legacy VermilionBoot + live `phxboot`), `pci=0x8000000` (IOPCIFamily extended tags; RZ616 behind the chipset root port). See KEXTS.md.
