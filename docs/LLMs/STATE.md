@@ -1,10 +1,28 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-11-27 by the Project Lead for #4, #9 and #12 (claude-opus-5-5 / high).
+Updated: 2026-12-01 by the Project Lead for #15 (claude-opus-5-5 / high).
 
 ## Phase
-E-WiFi2 (#12): MtkWireless 1.1.1 → 1.1.3 (Wi-Fi + BT). Branch `feat/12-mtkwireless-1.1.3`. Binaries only; `config.plist`
-is unchanged. Hardware test passed; the soak is running.
+E-WiFi3 (#15, part of ownback/Ryzentosh#2): AirportMtkWlan v2.3.5-awdl-beta1 instead of MtkWirelessWifi 1.1.3. Owner test
+2026-12-01 17:00 CET. Branch `feat/ewifi3-airportmtk`. Live and USB known-good: main b2b2252 (MtkWireless 1.1.3).
+
+## E-WiFi3 (in flight)
+- **Candidate B (verdict WIRELESS#16, 2026-12-01): full Wi-Fi + BT**, upstream PR #44 head a6e90984, built by WIRELESS (kextset
+  B, hashes in `EFI/BINARIES.sha256`; binaries never committed). Tree: `temp/ewifi3-B/EFI/OC`. Staging waits for both Fable
+  reviews: package review APPROVE for one supervised boot (Fable), build review GO with conditions (WIRELESS RB-W2 §11).
+  Workarounds tracked in https://github.com/ownback/Ryzentosh-EFI/issues/17.
+  - Config: Lilu → AirportMtkBtPatcher → AirportMtkBtFw → AirportMtkWlan; MtkWirelessWifi, MtkWirelessBT, BlueToolFixup removed;
+    `amtk_awdl_offchan=0` removed; `bt_pcie_srs=1 bt-transport-override=0` added (test-only, assumption-based).
+- **Dry run only:** C′ (branch feat/ewifi3-C: today's tree minus `amtk_awdl_offchan=0`) and D (feat/ewifi3-D: C′ plus the BT
+  kexts, no AirportMtkWlan). Package 1 (Wi-Fi only) is in the history as b43df9c.
+- Evidence: all imports resolve against the 25G241 kernel collection and KDK KPIs. The one undeclared import is
+  `_thread_call_cancel_wait`, same as in 2.3.3. The 8 AWDL vtable slots that the driver compares and the terminator match 25G241; on a
+  mismatch the driver attaches without AWDL. DFS channels never get AWDL (`MtkMwx::getAwdlChannel`), so the real AirDrop
+  test is owner test T1 on ch 36-48.
+- Boot fact: the last two boot reports say `booted_from: internal`. The test plan names the disk at every boot (F8) and
+  promises no automatic USB fallback.
+- After E-WiFi3: docs PR that removes `acpi/*.dsl` (Ryzentosh-ACPI v0.1.0 is the source). The RyzentoshSSE removal is a
+  separate later change.
 
 ## Done
 - **E1 (#4):** the live `EFI/OC` is imported as dotfiles.
@@ -37,8 +55,8 @@ is unchanged. Hardware test passed; the soak is running.
 - The Root Orchestrator files issues only in ownback/Ryzentosh. Issues, comments and PR notes in this repo are the
   Lead's job.
 
-## In flight
-- **E-WiFi2 (#12):** the candidate is at `temp/ewifi2-candidate/EFI/OC` (recipe beside it). Four files change, the
+## Earlier
+- **E-WiFi2 (#12, merged b2b2252, soak waived by the owner):** the candidate is at `temp/ewifi2-candidate/EFI/OC` (recipe beside it). Four files change, the
   MtkWirelessWifi/MtkWirelessBT executables and Info.plists; the libsbc license texts are unchanged.
   - The Info.plists are unchanged apart from the version, so the `Kernel/Add` entries stay. `amtk_awdl_offchan=0` stays:
     1.1.3 still reads it, and `idle_gap` is moot with it.
