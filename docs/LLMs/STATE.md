@@ -7,13 +7,13 @@ E-WiFi3 (#15, part of ownback/Ryzentosh#2): AirportMtkWlan v2.3.5-awdl-beta1 ins
 2026-12-01 17:00 CET. Branch `feat/ewifi3-airportmtk`. Live and USB known-good: main b2b2252 (MtkWireless 1.1.3).
 
 ## E-WiFi3 (in flight)
-- **Two packages (Orchestrator decision 2026-12-01). Only one is staged, after the WIRELESS verdict (~12:00). Verdict C
-  = nothing is staged, and `amtk_awdl_offchan=0` stays.**
-  - **Package 1 (this branch): Wi-Fi only.** AirportMtkWlan 2.3.5; MtkWirelessBT 1.1.3 + BlueToolFixup 2.7.2 unchanged.
-    `amtk_awdl_offchan=0` dropped (its only reader is gone). Tree: `temp/ewifi3-wifi/EFI/OC`.
-  - **Package 2: package 1 + AirportMtkBtPatcher/Fw** (branch `feat/ewifi3b-bt`, dry-run stage only). The official v2.3.5 patcher
-    isn't a staging candidate (bluetoothd crash loop, upstream #44). It waits for a WIRELESS build with source commit,
-    license check and checksums; this repo doesn't build kexts.
+- **Candidate B (verdict WIRELESS#16, 2026-12-01): full Wi-Fi + BT**, upstream PR #44 head a6e90984, built by WIRELESS (kextset
+  B, hashes in `EFI/BINARIES.sha256`; binaries never committed). Tree: `temp/ewifi3-B/EFI/OC`. Staging waits for both Fable
+  reviews.
+  - Config: Lilu → AirportMtkBtPatcher → AirportMtkBtFw → AirportMtkWlan; MtkWirelessWifi, MtkWirelessBT, BlueToolFixup removed;
+    `amtk_awdl_offchan=0` removed; `bt_pcie_srs=1 bt-transport-override=0` added (test-only, assumption-based).
+- **Dry run only:** C′ (branch feat/ewifi3-C: today's tree minus `amtk_awdl_offchan=0`) and D (feat/ewifi3-D: C′ plus the BT
+  kexts, no AirportMtkWlan). Package 1 (Wi-Fi only) is in the history as b43df9c.
 - Evidence: all imports resolve against the 25G241 kernel collection and KDK KPIs. The one undeclared import is
   `_thread_call_cancel_wait`, same as in 2.3.3. All 9 AWDL vtable slots of the driver's ABI check match 25G241; on a
   mismatch the driver attaches without AWDL. DFS channels never get AWDL (`MtkMwx::getAwdlChannel`), so the real AirDrop
