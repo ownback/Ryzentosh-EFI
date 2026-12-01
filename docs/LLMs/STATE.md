@@ -9,13 +9,14 @@ E-WiFi3 (#15, part of ownback/Ryzentosh#2): AirportMtkWlan v2.3.5-awdl-beta1 ins
 ## E-WiFi3 (in flight)
 - **Candidate B (verdict WIRELESS#16, 2026-12-01): full Wi-Fi + BT**, upstream PR #44 head a6e90984, built by WIRELESS (kextset
   B, hashes in `EFI/BINARIES.sha256`; binaries never committed). Tree: `temp/ewifi3-B/EFI/OC`. Staging waits for both Fable
-  reviews.
+  reviews: package review APPROVE for one supervised boot (Fable), build review GO with conditions (WIRELESS RB-W2 §11).
+  Workarounds tracked in https://github.com/ownback/Ryzentosh-EFI/issues/17.
   - Config: Lilu → AirportMtkBtPatcher → AirportMtkBtFw → AirportMtkWlan; MtkWirelessWifi, MtkWirelessBT, BlueToolFixup removed;
     `amtk_awdl_offchan=0` removed; `bt_pcie_srs=1 bt-transport-override=0` added (test-only, assumption-based).
 - **Dry run only:** C′ (branch feat/ewifi3-C: today's tree minus `amtk_awdl_offchan=0`) and D (feat/ewifi3-D: C′ plus the BT
   kexts, no AirportMtkWlan). Package 1 (Wi-Fi only) is in the history as b43df9c.
 - Evidence: all imports resolve against the 25G241 kernel collection and KDK KPIs. The one undeclared import is
-  `_thread_call_cancel_wait`, same as in 2.3.3. All 9 AWDL vtable slots of the driver's ABI check match 25G241; on a
+  `_thread_call_cancel_wait`, same as in 2.3.3. The 8 AWDL vtable slots that the driver compares and the terminator match 25G241; on a
   mismatch the driver attaches without AWDL. DFS channels never get AWDL (`MtkMwx::getAwdlChannel`), so the real AirDrop
   test is owner test T1 on ch 36-48.
 - Boot fact: the last two boot reports say `booted_from: internal`. The test plan names the disk at every boot (F8) and
