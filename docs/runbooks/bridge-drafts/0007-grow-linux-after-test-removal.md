@@ -1,6 +1,6 @@
 # 0007 (DRAFT, not synced to the ESP): give the test container's space back to Omarchy
 
-**Only after** RB-TEST-INSTALL §6.B step 3 has removed the APFS container on disk0s5 from macOS, and the owner has said
+**Only after** RB-TEST-INSTALL §6.B step 3 (done in macOS while Omarchy was **shut down, not hibernated**) has removed the APFS container on disk0s5 from macOS, and the owner has said
 "yes" in chat. CHANGES THE DISK: the owner confirms a current backup of the personal files first.
 
 Goal: grow partition 2 (LUKS2 → btrfs) to the start of the daily macOS partition again (end sector **1743806463**, as
@@ -17,19 +17,24 @@ before bridge 0002). Partitions 1 and 3 are never touched. `/boot`, `limine.conf
    `sudo btrfs balance status /` and `sudo btrfs scrub status /` (none running, else stop).
 4. `sudo journalctl -k -b | grep -i -E 'i/o error|csum|nvme.*error'`: **empty**, else stop.
 5. `sudo nvme smart-log /dev/nvme0n1`: critical_warning 0, media_errors 0, else stop.
-6. `cat /proc/cmdline` and `sudo btrfs inspect-internal map-swapfile -r /swap/swapfile`: note `resume_offset` (expected
+6. `lsblk -o NAME,PARTUUID,UUID > before-uuids.txt` (kept in the outbox, masked when summarised).
+7. `cat /proc/cmdline` and `sudo btrfs inspect-internal map-swapfile -r /swap/swapfile`: note `resume_offset` (expected
    1866451; growing doesn't move the swapfile).
 
 ## Step B: grow (only after the owner's "yes"). Log every command and its output to `outbox/0007-grow-linux/log.txt`
 
 1. `sudo parted /dev/nvme0n1 unit s resizepart 2 1743806463s`
    → check: `parted -s /dev/nvme0n1 unit s print` shows p2 ending at 1743806463s and p3 unchanged at 1743806464s.
-   Stop on any warning other than the "partition is in use" notice.
-2. `sudo cryptsetup resize root` (no `--size`: fills the partition; may ask for the passphrase)
+   Allowed notices: "partition is in use" and "You may need to update /etc/fstab" (seen in 0002, harmless: no UUID
+   changes). Stop on any other warning or error.
+   Then `sudo partprobe /dev/nvme0n1` and check `cat /sys/class/block/nvme0n1p2/size` = **1739610112**. Stop if not.
+2. `sudo cryptsetup resize root` (no `--size`: fills the partition). **It needs the LUKS passphrase** (key location is the
+   keyring). In 0002 a run without input exited 0 and did nothing, so always check the size afterwards
    → check: `cryptsetup status root` size = 1743806464 − 4196352 − 32768 = **1739577344** sectors.
 3. `sudo btrfs filesystem resize max /`
    → check: `btrfs filesystem show /` devid size ≈ 829.50GiB; `df -h /`.
 4. `sudo btrfs scrub start -B /` → no errors. `map-swapfile` still prints the noted `resume_offset`.
-5. The owner reboots Omarchy once: it unlocks, mounts and resumes.
+5. `lsblk -o NAME,PARTUUID,UUID` and `diff` against `before-uuids.txt`: **no difference**, else report it.
+6. The owner reboots Omarchy once: it unlocks, mounts and resumes.
 
 Write `outbox/0007-grow-linux/DONE` with a summary. Don't touch anything else on the ESP.

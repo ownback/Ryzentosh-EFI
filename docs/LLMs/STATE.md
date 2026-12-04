@@ -3,7 +3,7 @@
 Updated: 2026-11-27 by the Project Lead for #4, #9 and #12 (claude-opus-5-5 / high).
 
 ## Phase
-**2026-12-04 test-install plan (GPU ADR-0001 Q6):** branch `docs/test-install-plan`, `docs/runbooks/RB-TEST-INSTALL.md` + bridge draft 0007 (rollback grow). Option L is done (disk0s5 → container disk6, 276.3 GB, empty volume Ryzentosh-Test). Plan: startosinstall --volume from the daily install, T-EFI (minus the Vermilion kexts, Timeout 0) on internal for the installer restarts, daily via F8 → USB during the window, Ctrl+Enter default. Waiting for the Fable review and the owner's approval. Nothing installed or staged. E-WiFi3 parked.
+**2026-12-04 test-install plan (GPU ADR-0001 Q6):** draft PR #22 (`docs/test-install-plan`), `docs/runbooks/RB-TEST-INSTALL.md` + bridge draft 0007. Option L done (disk0s5 → disk6, 276.3 GB). Fable review at fff26a4 "not yet" (2 blocking: the OC default is already Boot0080 = Macintosh HD; Timeout 0 doesn't stop an Enter on the preselected daily entry), all 17 items applied. Waiting: fix re-check, then the owner's approval. Nothing installed or staged. Open: no 25G241 full installer listed by softwareupdate. E-WiFi3 parked.
 
 E-WiFi2 (#12): MtkWireless 1.1.1 → 1.1.3 (Wi-Fi + BT). Branch `feat/12-mtkwireless-1.1.3`. Binaries only; `config.plist`
 is unchanged. Hardware test passed; the soak is running.
