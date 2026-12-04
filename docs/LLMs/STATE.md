@@ -3,6 +3,8 @@
 Updated: 2026-11-27 by the Project Lead for #4, #9 and #12 (claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-04 (paused for a Linux boot):** test-install plan (GPU ADR-0001 Q6), branch `docs/test-install-plan`, draft `docs/runbooks/RB-TEST-INSTALL-draft.md` (facts only so far). Next: wait for the Orchestrator's read-only Linux survey, then write options (same container vs Option L), owner steps, bridge draft, Fable review, draft PR. E-WiFi3 parked.
+
 E-WiFi2 (#12): MtkWireless 1.1.1 → 1.1.3 (Wi-Fi + BT). Branch `feat/12-mtkwireless-1.1.3`. Binaries only; `config.plist`
 is unchanged. Hardware test passed; the soak is running.
 
