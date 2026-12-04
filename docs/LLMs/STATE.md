@@ -3,6 +3,8 @@
 Updated: 2026-11-27 by the Project Lead for #4, #9 and #12 (claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-04 GPU rung 1A package (draft PR #24, `feat/gpu-rung1A`, stacked on C′ #18):** C′ + RyzentoshGPU.kext (Kernel/Add 16, binary pinned in BINARIES.sha256) + ` -rgpuidentify`. Package `temp/gpu-rung1A`, manifest sha256 0cc7df2d…. Not staged; the Orchestrator stages. Test-install plan: PR #22 (waits for the owner).
+
 E-WiFi2 (#12): MtkWireless 1.1.1 → 1.1.3 (Wi-Fi + BT). Branch `feat/12-mtkwireless-1.1.3`. Binaries only; `config.plist`
 is unchanged. Hardware test passed; the soak is running.
 
