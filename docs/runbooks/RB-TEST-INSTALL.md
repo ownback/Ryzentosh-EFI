@@ -115,14 +115,16 @@ Ways to get it, in order:
      signature and the SHA-1 as in the table. Third-party installer mirrors: no.
    - Read-only check first: `installer -volinfo -pkg <pkg>` must list the scratch volume as a target. Then
      `installer -pkg <pkg> -target /Volumes/Ryzentosh-Installer` puts the app at
-     `/Volumes/Ryzentosh-Installer/Applications/Install macOS Tahoe.app` [I: unverified]. **Stop** if the package refuses
-     the target.
+     `/Volumes/Ryzentosh-Installer/Applications/Install macOS Tahoe.app` [I: unverified]. If the package refuses the
+     target: don't force it; go to route 2b.
    - **Expected refusal [I]:** the product's `.dist` has `rootVolumeOnly="true"`, and its volume check wants macOS ≥ 10.15
      on the target. An empty scratch volume has none, so route 2 probably stops here (the embedded Distribution can only be
      read after the download). The `.pkm` payload is only 53 MB; the 18 GB arrives through `postinstall`.
    - **Route 2b (if the target is refused) [I]:** `pkgutil --expand-full <pkg> /Volumes/Ryzentosh-Installer/ia-expanded`
-     onto the scratch volume, then assemble `Install macOS Tahoe.app` from the expanded payload, with the package's
-     `SharedSupport.dmg` placed in `Contents/SharedSupport/` (the step `postinstall` would do). Check before use:
+     onto the scratch volume and copy the expanded app to `/Volumes/Ryzentosh-Installer/Install macOS Tahoe.app`. Then
+     read the expanded `Scripts/postinstall.sh` and do **exactly** what it does to put the 18 GB in place (probably the
+     `.pkg` file itself as `Contents/SharedSupport/SharedSupport.dmg`, by link or copy [I]). If the script does anything
+     else (other paths, other volumes, network): stop. Check before use:
      `codesign --verify --deep --strict` on the app (Apple's signature, no errors) and item 3 below (the SharedSupport
      metadata names 25G241). Either check fails: stop. Nothing is written to disk1.
    - Phase A then runs `startosinstall` from the app on the scratch volume.
@@ -186,8 +188,9 @@ drawn by OpenCore through GOP before any kernel runs, so it has a picture [I: sa
 | B. Installer phases (1–3 restarts) | macOS installer environment from disk6's Preboot, via the T-EFI | **IONDRV/GOP if rung 0b holds [I]**, otherwise dark | at each restart: pick **"macOS Installer"** / **"Ryzentosh-Test"** in the picker; otherwise none [I: the phases are unattended] |
 | C. First boot, Setup Assistant | the new installation via the T-EFI | same as B | account creation (§5) |
 
-Phase A command (Orchestrator, owner present, after approval; with route 2 the app path is
-`/Volumes/Ryzentosh-Installer/Applications/Install macOS Tahoe.app`):
+Phase A command (Orchestrator, owner present, after approval). The app path depends on the route: route 2
+`/Volumes/Ryzentosh-Installer/Applications/Install macOS Tahoe.app`, route 2b `/Volumes/Ryzentosh-Installer/Install macOS
+Tahoe.app`:
 
 ```
 sudo "/Applications/Install macOS Tahoe.app/Contents/Resources/startosinstall" \
@@ -315,7 +318,9 @@ installation's auxiliary KC, approvals, LaunchDaemons or WindowServer settings. 
 
 **A. Back to normal after the installation (always):** the Orchestrator restores the daily tree on internal
 (`tools/efi-stage --rollback --apply`, then re-hash). **The re-hash must equal C′'s hash recorded at O3**; if it doesn't,
-restore from `backups-local/efi/<ts>` of the T-EFI stage (which holds C′) or stage #18's candidate again. The rollback
+restore from `backups-local/efi/<ts>/OC` of the T-EFI stage (which holds C′; staged with `tools/efi-stage <that dir>
+--no-kernel-patches`, since the patches are already in it) or stage #18's candidate again. Both hashes use the same method
+as `efi-stage`'s `sha_tree` (all files, ignoring `._*`). The rollback
 leaves the T-EFI behind as `EFI/OC.bad`: remove it. Then the Orchestrator removes the `.contentVisibility` file from the
 daily Preboot, deletes the installer app or the "Ryzentosh-Installer" scratch volume, re-reads `Boot0080` (§3),
 releases the lock, and the owner confirms one normal boot ("Macintosh HD" default, Vermilion picture).
@@ -341,7 +346,7 @@ releases the lock, and the owner confirms one normal boot ("Macintosh HD" defaul
 | # | Step | Who | Time |
 |---|---|---|---|
 | O0 | ~~Reboot Omarchy after the resize~~: done, owner confirmed 2026-12-04 15:58 | owner | — |
-| O1 | Overall approval and the window (when). Already decided by the Orchestrator: (a) route 2, Apple's 25G241 `InstallAssistant.pkg` (product 142-28081) onto a new scratch volume "Ryzentosh-Installer" in disk6; (c) hide the daily entry in the T-EFI picker; (d) the offline-account fallback; (e) fstab `noauto` on disk6 | owner | 10 min reading |
+| O1 | Overall approval and the window (when). Already decided by the Orchestrator: (a) route 2, Apple's 25G241 `InstallAssistant.pkg` (product 142-28081) onto a new scratch volume "Ryzentosh-Installer" in disk6, with route 2b (expand and assemble) if the package refuses that volume; (c) hide the daily entry in the T-EFI picker; (d) the offline-account fallback; (e) fstab `noauto` on disk6 | owner | 10 min reading |
 | O2 | Orchestrator reads `BootOrder`/`Boot0080` (still "Macintosh HD", §3). No owner action | Orch. | 1 min |
 | — | Orchestrator: fetch the installer and check the build; Lead builds the T-EFI; Fable package review; dry run | agents | 30–60 min, no owner |
 | O3 | Orchestrator records PR #18's result and releases its lock (C′ stays the daily base). All Leads save; the owner has O5–O7 on their phone. Orchestrator: record C′'s tree hash, take the lock for the T-EFI, stage it (once), re-hash, write the `.contentVisibility` file. Owner: confirm the BIOS order is internal first, then restart with **F8 → USB** so the daily runs from the known-good during the window. Orchestrator checks the `.contentVisibility` bytes before that restart | owner + Orch. | 10 min |
@@ -363,7 +368,8 @@ restart, since a later pick of "macOS Installer" resumes the installation [I].
 - Anything that wants to write to disk1, the ESP outside `EFI/OC*`, NVRAM, or the Linux partition: stop. **The one
   approved exception** is the `.contentVisibility` file next to the daily `boot.efi`, written at O3 and removed
   in §6.A.
-- The installer package refuses the scratch volume as a target: stop.
+- The installer package refuses the scratch volume as a target: don't force it, go to route 2b. Stop only if route 2b's
+  checks fail (postinstall does something else, `codesign`, or the 25G241 check).
 - `startosinstall` refuses `--volume`: stop. Never `--eraseinstall`.
 - disk1 has less than 40 GB free before a route-1 fetch: use route 2 (scratch volume on disk6), never fill disk1.
 - Route 2b's assembled app fails `codesign --verify` or doesn't name 25G241: stop.
@@ -402,6 +408,10 @@ released at O3. **Delta pass, claude-fable-5-2 / high on cac4c3d..ff2e8e6: "read
 §2.1 table re-verified against Apple's catalog. Applied after it: route 2b (the package's `.dist` has
 `rootVolumeOnly="true"`, so route 2 is probably refused), one stage per window with C′'s hash recorded at O3 and checked
 after the rollback, `EFI/OC.bad` removal, and the nits (hiding wording, 18.38 GB, space note, indent, O3 wording).
+**Final check, claude-fable-5-2 / high on ff2e8e6..cafd5c7: "ready for the owner"**, with two wording fixes that fail safe
+before the window and need no re-review, applied after it: a refused target leads to route 2b instead of a stop (§2.1,
+§8), with 2b's app path and the "do exactly what `postinstall.sh` does" rule; the backup path and the hash method in
+§6.A.
 
 **Re-check, claude-fable-5-2 / high at cac4c3d: "ready after small fixes".** No blockers; B1 and B2 confirmed fixed (the
 `.contentVisibility` + `InstanceIdentifier` mechanism checked in OpenCore's source). Five should-fix items applied after
