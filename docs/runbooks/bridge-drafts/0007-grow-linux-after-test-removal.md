@@ -23,7 +23,9 @@ before bridge 0002). Partitions 1 and 3 are never touched. `/boot`, `limine.conf
 
 ## Step B: grow (only after the owner's "yes"). Log every command and its output to `outbox/0007-grow-linux/log.txt`
 
-1. `sudo parted /dev/nvme0n1 unit s resizepart 2 1743806463s`
+1. `sudo parted /dev/nvme0n1 unit s resizepart 2 1743806463s` (interactive: parted asks "Partition is being used. Are you
+   sure you want to continue?". The person running the task answers **Yes** only after Step A passed; 0002 used
+   `---pretend-input-tty` for the same prompt)
    → check: `parted -s /dev/nvme0n1 unit s print` shows p2 ending at 1743806463s and p3 unchanged at 1743806464s.
    Allowed notices: "partition is in use" and "You may need to update /etc/fstab" (seen in 0002, harmless: no UUID
    changes). Stop on any other warning or error.

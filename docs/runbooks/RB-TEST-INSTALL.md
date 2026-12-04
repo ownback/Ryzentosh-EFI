@@ -25,8 +25,9 @@ coexistence, nothing copied), **OWNER** = an owner-only step.
   `AllowSetDefault` false for the daily and USB trees. No BootNext.
 - **If IONDRV shows no picture:** the installer phases still finish on their own. The account is then created offline from
   the daily installation (§5, fallback). No Vermilion stack goes onto the test installation.
-- **Open before the start:** `softwareupdate --list-full-installers` lists **no installers** today [V]. Getting an
-  Apple-signed 25G241 installer is step 1 and may need an owner decision (§2.1).
+- **Open before the start:** `softwareupdate --list-full-installers` lists **no installers** today [V]. disk1 has only
+  about 30 GB free, under the 40 GB threshold, so **today the installer has to come as Apple's `InstallAssistant.pkg` onto
+  a scratch volume in disk6 (route 2, an owner decision, [I] until checked)** (§2.1).
 
 ## 1. Where: Option L (done) vs the same container (fallback only)
 
@@ -69,9 +70,9 @@ The same container stays only as a note, in case disk6 ever has to go before the
 | **Total** | **about 35 GB** | I |
 
 The installer app is about 17 GB [I], and while a package is expanded the package and the app can both exist for a
-while. **Stop threshold:** re-check `diskutil apfs list disk1` right before the fetch. Route 1 (§2.1) runs only with
-≥ 40 GB free on disk1. Otherwise the installer goes onto a separate scratch volume "Ryzentosh-Installer" in disk6 (route
-2: the package is installed to that volume), never onto disk1. The app and the scratch volume are deleted in §6.A.
+while. **Stop threshold:** re-check `diskutil apfs list disk1` right before the fetch. Route 1 (§2.1, `softwareupdate`,
+which can only write to the booted volume's `/Applications`) runs only with ≥ 40 GB free on disk1. **Today disk1 has
+29.7–30.1 GB free, so route 2 applies.** The app and the scratch volume are deleted in §6.A.
 
 ## 2. How to install without a picture during the installer phases
 
@@ -82,8 +83,17 @@ off). Why is open [I]: Apple's catalog may no longer offer 26.7.1 to this machin
 
 1. `softwareupdate --fetch-full-installer --full-installer-version 26.7.1` (Orchestrator, after the plan is approved;
    downloads about 17 GB to `/Applications`).
-2. If Apple doesn't serve it: Apple's own `InstallAssistant.pkg` for 25G241 from Apple's CDN, checked with
-   `pkgutil --check-signature` (Apple Software). Third-party installer mirrors: no. **OWNER** decides whether to use 2.
+2. **Route 2** (needed when Apple doesn't serve route 1, or when disk1 is under 40 GB free, which is the case today):
+   - Create one scratch APFS volume "Ryzentosh-Installer" in disk6 (`diskutil apfs addVolume <disk6> APFS
+     Ryzentosh-Installer`; a write to disk6 only).
+   - Download Apple's own `InstallAssistant.pkg` for 25G241 from Apple's CDN **to that volume** (about 17 GB), and check it
+     with `pkgutil --check-signature` (Apple Software). Third-party installer mirrors: no.
+   - Read-only check first: `installer -volinfo -pkg <pkg>` must list the scratch volume as a target. Then
+     `installer -pkg <pkg> -target /Volumes/Ryzentosh-Installer` puts the app at
+     `/Volumes/Ryzentosh-Installer/Applications/Install macOS Tahoe.app` [I: unverified]. **Stop** if the package refuses
+     the target.
+   - Phase A then runs `startosinstall` from that path.
+   - **OWNER** decides whether to use route 2 (O1a).
 3. Check before use: the app's `Contents/SharedSupport` metadata names build **25G241**. Any other build: stop (macOS is
    pinned).
 
@@ -113,7 +123,7 @@ rollback target.
 | Remove `VermilionBoot`, `VermilionTrust`, `VermilionAudio` from `Kernel/Add` and `Kexts/` | Decision 6: no Vermilion code in a boot that isn't Vermilion's. No squatter, so IONDRV can attach. VermilionTrust only allow-lists Vermilion's cdhashes, and VermilionAudio is inert without the daemon [V, KEXTS.md] |
 | `Misc/Boot/Timeout` 10 → **0** (the timer is off; the picker waits) | No automatic boot while the T-EFI is staged [V, OpenCore source per the review] |
 | `Misc/Security/AllowSetDefault` true → **false** | Ctrl+Enter or a held `=`/`+` key while picking would otherwise make "macOS Installer" or "Ryzentosh-Test" the default for **all** EFIs (the default is one NVRAM variable) [V, OpenCore docs per the review] |
-| **Owner choice:** hide the daily entry in this picker: `Misc/Boot/InstanceIdentifier` = `RZTEST` in the T-EFI, plus one file `.contentVisibility` with the line `RZTEST:Disabled` next to the daily installation's `boot.efi` in its Preboot (written by the Orchestrator, removed in §6.A) | The picker's cursor starts on the default entry whatever the timeout, and in the T-EFI that is "Macintosh HD": **one Enter would boot the daily installation without the squat.** With the instance-scoped file, only the T-EFI hides it; the daily and USB EFIs (other or no identifier) still show it [I: OpenCore docs; checked by eye at O5: if "Macintosh HD" still shows in the T-EFI picker, move off it before pressing Enter] |
+| **Owner choice:** hide the daily entry in this picker: `Misc/Boot/InstanceIdentifier` = `RZTEST` in the T-EFI, plus one file `.contentVisibility` with the line `RZTEST:Disabled` next to the daily installation's `boot.efi` in its Preboot (written by the Orchestrator, removed in §6.A). **Byte check before the O3 restart:** `xxd` of the file must show exactly `RZTEST:Disabled` plus an optional LF. A file with only `Disabled` would hide the daily entry in **all three** EFIs, and Linux can't write APFS to undo it | The picker's cursor starts on the default entry whatever the timeout, and in the T-EFI that is "Macintosh HD": **one Enter would boot the daily installation without the squat.** With the instance-scoped file, only the T-EFI hides it. An instance with an empty identifier (the daily tree: `""`) ignores lines with a colon, so the daily EFI still shows the entry [V: OpenCore source/docs per the re-check]; the USB tree's identifier is read before staging. With updates off, the file next to `boot.efi` survives (macOS updates remove non-Apple files there; `<Preboot>/<UUID>/.contentVisibility` is the documented alternative) |
 
 Nothing else changes: same `SecureBootModel` (Disabled), same `csr-active-config` (0x0A03), same AMFIPass, same
 boot-args, same `DisableVariableWrite`, `RequestBootVarRouting`, `ScanPolicy` 0. **No new SIP/AMFI change.**
@@ -122,10 +132,14 @@ boot-args, same `DisableVariableWrite`, `RequestBootVarRouting`, `ScanPolicy` 0.
 **Rule while the T-EFI is staged:** the daily installation ("Macintosh HD") is **never** chosen in the T-EFI's picker. It
 boots only with F8 → USB "BIOS" (known-good, Vermilion picture). Reason: Decision 6. IONDRV would take the card in the daily
 installation, WindowServer would store settings for it, and `local.phxboot` would run without VermilionBoot. `Timeout 0`
-only removes the automatic boot. The rule is enforced by hiding the entry (owner choice above). If the owner declines
-the hiding, the accepted risk is: **the forbidden entry is preselected; move the cursor first, then press Enter.**
+only removes the automatic boot. Hiding the entry (owner choice above) removes the most likely wrong pick, but the cursor
+then starts on the first listed entry, which may be Limine or a Recovery. So **in every case: look at the highlighted
+entry, move to the target, then press Enter.** If the owner declines the hiding, the preselected entry is "Macintosh HD"
+itself.
 
-The internal ESP stays "BIOS boot #1". Every restart during the installation therefore lands on the T-EFI's picker, which is
+The internal ESP stays "BIOS boot #1" (precondition checked at O3: the owner confirms the BIOS order; if it were USB-first,
+the restarts would boot the daily installation from the USB and the installation would simply not proceed, which is
+harmless). Every restart during the installation therefore lands on the T-EFI's picker, which is
 drawn by OpenCore through GOP before any kernel runs, so it has a picture [I: same picker as every boot today].
 
 ### 2.4 Phases
@@ -136,7 +150,8 @@ drawn by OpenCore through GOP before any kernel runs, so it has a picture [I: sa
 | B. Installer phases (1–3 restarts) | macOS installer environment from disk6's Preboot, via the T-EFI | **IONDRV/GOP if rung 0b holds [I]**, otherwise dark | at each restart: pick **"macOS Installer"** / **"Ryzentosh-Test"** in the picker; otherwise none [I: the phases are unattended] |
 | C. First boot, Setup Assistant | the new installation via the T-EFI | same as B | account creation (§5) |
 
-Phase A command (Orchestrator, owner present, after approval):
+Phase A command (Orchestrator, owner present, after approval; with route 2 the app path is
+`/Volumes/Ryzentosh-Installer/Applications/Install macOS Tahoe.app`):
 
 ```
 sudo "/Applications/Install macOS Tahoe.app/Contents/Resources/startosinstall" \
@@ -144,8 +159,8 @@ sudo "/Applications/Install macOS Tahoe.app/Contents/Resources/startosinstall" \
 ```
 
 - `--volume` installs into the given volume. On a volume in its own container the installer creates the System/Data
-  group and that container's own Preboot, Recovery and VM [I: standard Intel behaviour; the exact naming on 26.x is checked
-  in the dry run below].
+  group and that container's own Preboot, Recovery and VM [I: standard Intel behaviour; the resulting volume names are read
+  with `diskutil apfs list` after phase A].
 - The prepare phase tries to bless the target as the startup disk. `DisableVariableWrite` refuses runtime `SetVariable`
   calls that carry the non-volatile attribute, from the start of `boot.efi` on, so the installer's `boot.efi` is covered
   too [I, OpenCore source per the review]. Evidence that deletes from macOS don't reach the firmware: `phxfb-squat`
@@ -221,7 +236,7 @@ no daemon (§2.2). Two ways, for the Orchestrator to choose. Both are outside th
 | **Firmware NVRAM** | **shared** | `phxfb-squat`, OpenCore's default, firmware boot entries. Non-volatile writes from macOS in either installation aren't committed (`DisableVariableWrite`) [V config, I behaviour, §2.4]. Pre-boot writes (Ctrl+Enter, Reset NVRAM) affect both. **Never Reset NVRAM** |
 | **SIP / AMFI state** | **shared, unchanged** | `csr-active-config` 0x0A03 and AMFIPass come from the config [V] |
 | **GPU** | **shared hardware** | a test that leaves the GPU in a bad state can carry over a **warm** restart into the next daily boot. Rule: after a failed GPU test, **power off fully** (hold the power button, wait 10 s) before booting the daily installation [I] |
-| **The SSD** | **shared** | **The daily Data volume is mounted automatically, read-write, in the test installation and in the installer environment** (FileVault is off on both), and Spotlight and fseventsd write there [I]. Root in the test installation (SIP relaxed, `0x2` unrestricted filesystem) can also write disk1, the ESP and the Linux partition. Mitigations: at O7, the Orchestrator writes `/etc/fstab` on disk6's Data volume (offline, from the daily installation) with `UUID=<vol> none apfs rw,noauto` lines for every disk1 volume, so later test boots don't mount them; the driver never writes storage (ADR-0001 rule); test scripts never mount other volumes. **Not covered:** the installer phases and the first boot (Setup Assistant). **This is a limit, not a wall** |
+| **The SSD** | **shared** | **The daily Data volume is mounted automatically, read-write, in the test installation and in the installer environment** (FileVault is off on both), and Spotlight and fseventsd write there [I]. Root in the test installation (SIP relaxed, `0x2` unrestricted filesystem) can also write disk1, the ESP and the Linux partition. Mitigations: at O7, the Orchestrator writes `<mount>/private/etc/fstab` (root:wheel 0644) on disk6's Data volume (offline, from the daily installation) with `UUID=<vol> none apfs rw,noauto` lines for every disk1 volume (volume UUIDs stay out of git), so later test boots don't mount them; the driver never writes storage (ADR-0001 rule); test scripts never mount other volumes. **Not covered:** the installer phases and the first boot (Setup Assistant). **This is a limit, not a wall** |
 | Bluetooth pairing, Wi-Fi | shared hardware, separate keychains | pairing keys are per installation; pairing in the test installation may disturb the daily pairing [I]. Don't pair devices there; use the wired keyboard and mouse |
 | BIOS settings, ESP files outside `EFI/OC*` | shared | never touched (Limine, Linux) |
 
@@ -246,7 +261,8 @@ installation's auxiliary KC, approvals, LaunchDaemons or WindowServer settings. 
     expected to be skipped [I]. Otherwise the approval happens in System Settings on this screen.
   - **Without a picture (fallback):** the installer phases need no input [I]. The owner can't tell "installing" from
     "Setup Assistant waiting" from "hung", so the end criterion is time: **90 minutes after the last pick with no return to
-    the picker**, hold the power button (only disk6 is at risk). Then boot the daily installation (F8 → USB) and check
+    the picker**, hold the power button. This can interrupt writes on disk6 and on the daily Data volume, which is mounted
+read-write in these phases (§4); the next daily boot report is checked for APFS errors. Then boot the daily installation (F8 → USB) and check
     read-only: `/var/log/install.log` on disk6 (did it finish?) and whether the Setup-done marker
     (`/var/db/.AppleSetupDone`) is absent. If the install didn't finish: stop, evidence to the PR. Otherwise, from
     the daily installation, create the account offline on disk6's Data volume: a local admin user in the
@@ -287,12 +303,12 @@ releases the lock, and the owner confirms one normal boot ("Macintosh HD" defaul
 | # | Step | Who | Time |
 |---|---|---|---|
 | O0 | ~~Reboot Omarchy after the resize~~: done, owner confirmed 2026-12-04 15:58 | owner | — |
-| O1 | Approve this plan, including (a) the installer source (§2.1), (b) the T-EFI window, (c) **hiding the daily entry in the T-EFI picker, or accepting the risk in words** (§2.3), (d) the offline-account fallback, (e) the fstab lines on disk6 (§4) | owner | 10 min reading |
+| O1 | Approve this plan, including (a) route 2: Apple's `InstallAssistant.pkg` onto a new scratch volume "Ryzentosh-Installer" in disk6 (§2.1; today's case), (b) the T-EFI window, (c) **hiding the daily entry in the T-EFI picker, or accepting the risk in words** (§2.3), (d) the offline-account fallback, (e) the fstab lines on disk6 (§4) | owner | 10 min reading |
 | O2 | Orchestrator reads `BootOrder`/`Boot0080` (still "Macintosh HD", §3). No owner action | Orch. | 1 min |
 | — | Orchestrator: fetch the installer and check the build; Lead builds the T-EFI; Fable package review; dry run | agents | 30–60 min, no owner |
-| O3 | After PR #18's lock is released. All Leads save; the owner has O5–O7 on their phone. Orchestrator: lock, stage T-EFI, re-hash, write the `.contentVisibility` file if chosen. Owner: restart with **F8 → USB** so the daily runs from the known-good during the window | owner + Orch. | 10 min |
+| O3 | After PR #18's lock is released. All Leads save; the owner has O5–O7 on their phone. Orchestrator: lock, stage T-EFI, re-hash, write the `.contentVisibility` file if chosen. Owner: confirm the BIOS order is internal first, then restart with **F8 → USB** so the daily runs from the known-good during the window. Orchestrator checks the `.contentVisibility` bytes before that restart | owner + Orch. | 10 min |
 | O4 | Orchestrator re-checks disk1 free space (§1 threshold), then starts phase A (`startosinstall`) in the daily installation; it restarts by itself after the prepare phase | Orch. | 20–40 min [I] |
-| O5 | At each restart (1–3 times [I]): pick "macOS Installer" or later "Ryzentosh-Test" in the T-EFI picker (it waits). **Never "Macintosh HD", never Recovery, no Shift/Ctrl/`=`/`+` held.** Report what the screen shows after the picker (picture or dark: this is rung 0b's result). Dark: wait 90 min after the last pick with no picker return, then hold power (§5) | owner | 30–90 min total, mostly waiting |
+| O5 | At each restart (1–3 times [I]): pick "macOS Installer" or later "Ryzentosh-Test" in the T-EFI picker (it waits). Look at the highlighted entry, move to the target, then Enter. **Never "Macintosh HD", never Recovery, no Shift/Ctrl/`=`/`+` held.** Report what the screen shows after the picker (picture or dark: this is rung 0b's result). Dark: wait 90 min after the last pick with no picker return, then hold power (§5) | owner | 30–90 min total, mostly waiting |
 | O6 | Setup Assistant (if there's a picture): local account, no Apple ID, no FileVault, updates off | owner | 10 min |
 | O7 | Full power-off; boot F8 → USB (daily). Orchestrator: fstab lines on disk6 (§4), restore the daily tree on internal and clean up (§6.A), re-read `Boot0080`; one normal boot to confirm | owner + Orch. | 15 min |
 | O7′ | Only if dark at O5/O6: approve the offline account creation, then one boot of "Ryzentosh-Test" (T-EFI window again) to check auto-login through the boot report | owner | 15 min + one window |
@@ -306,7 +322,10 @@ restart, since a later pick of "macOS Installer" resumes the installation [I].
 - A picker that doesn't show "macOS Installer" / "Ryzentosh-Test" after phase A: stop, boot F8 → USB, read
   `/var/log/install.log` on disk6 read-only.
 - An installer error screen or a restart loop: power off, F8 → USB, collect the logs, no workaround.
-- Anything that wants to write to disk1, the ESP outside `EFI/OC*`, NVRAM, or the Linux partition: stop.
+- Anything that wants to write to disk1, the ESP outside `EFI/OC*`, NVRAM, or the Linux partition: stop. **The one
+  approved exception** is the `.contentVisibility` file next to the daily `boot.efi` (if chosen), written at O3 and removed
+  in §6.A.
+- The installer package refuses the scratch volume as a target: stop.
 - `startosinstall` refuses `--volume`: stop. Never `--eraseinstall`.
 - disk1 has less than 40 GB free before a route-1 fetch: use route 2 (scratch volume on disk6), never fill disk1.
 - "Macintosh HD" shows in the T-EFI picker although the hiding was chosen: move off it, pick the target, report it.
@@ -335,6 +354,12 @@ restart, since a later pick of "macOS Installer" resumes the installation [I].
 - Whether the test installation gets T3/agents itself. Proposed: no; the boot reporter is enough.
 
 ## 11. Review record
+
+**Re-check, claude-fable-5-2 / high at cac4c3d: "ready after small fixes".** No blockers; B1 and B2 confirmed fixed (the
+`.contentVisibility` + `InstanceIdentifier` mechanism checked in OpenCore's source). Five should-fix items applied after
+it: byte check of the file and its exception in §8, cursor rule unconditional, route 2 as today's case with its
+read-only `installer -volinfo` check and stop rule, the 90-minute rule's wording, the fstab path. Nits applied: dry-run
+reference, file location note, the BIOS-order precondition, `parted` prompt in 0007.
 
 **claude-fable-5-2 / high at fff26a4 (2026-12-04): "not yet".** Blocking, both fixed: (1) OpenCore's default *is* set
 (`OCBtOrder` → `Boot0080` "Macintosh HD"); the draft had read the wrong variable. Re-read by the Lead
