@@ -607,6 +607,24 @@
 				<key>PlistPath</key>
 				<string>Contents/Info.plist</string>
 			</dict>
+			<dict>
+				<key>Arch</key>
+				<string>x86_64</string>
+				<key>BundlePath</key>
+				<string>RyzentoshGPU.kext</string>
+				<key>Comment</key>
+				<string>Ryzentosh-GPU rung 1: read-only identification (test-only, -rgpuidentify)</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/RyzentoshGPU</string>
+				<key>MaxKernel</key>
+				<string>25.99.99</string>
+				<key>MinKernel</key>
+				<string>25.0.0</string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
 		</array>
 		<key>Block</key>
 		<array/>
@@ -881,7 +899,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-v keepsyms=1 debug=0x100 pci=0x8000000 ipc_control_port_options=0 phxdebug=1</string>
+				<string>-v keepsyms=1 debug=0x100 pci=0x8000000 ipc_control_port_options=0 phxdebug=1 -rgpuidentify</string>
 				<key>csr-active-config</key>
 				<data>
 				AwoAAA==
