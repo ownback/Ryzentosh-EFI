@@ -3,6 +3,8 @@
 Updated: 2026-11-27 by the Project Lead for #4, #9 and #12 (claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-04 test-install plan (GPU ADR-0001 Q6):** draft PR #22 (`docs/test-install-plan`), `docs/runbooks/RB-TEST-INSTALL.md` + bridge draft 0007 (not synced). Fable: "not yet" (fff26a4) → "ready after small fixes" (cac4c3d) → delta "ready after small fixes" (ff2e8e6) → final "ready for the owner" (cafd5c7); its two wording fixes applied. Installer: Apple catalog product 142-28081 = 25G241, 18.38 GB [V]. AllowSetDefault for daily/USB split out to #23. Waiting for the owner's window and approval. Nothing installed or staged. Lead: claude-opus-5-5 / high. E-WiFi3 parked.
+
 E-WiFi2 (#12): MtkWireless 1.1.1 → 1.1.3 (Wi-Fi + BT). Branch `feat/12-mtkwireless-1.1.3`. Binaries only; `config.plist`
 is unchanged. Hardware test passed; the soak is running.
 
