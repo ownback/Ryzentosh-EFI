@@ -147,9 +147,9 @@ fallback (the copy in `backups-local/efi/<ts>/OC` too). PR #18 is superseded as 
 | Remove `VermilionBoot`, `VermilionTrust`, `VermilionAudio` from `Kernel/Add` and `Kexts/` (16 → 13 entries, the others unchanged and in the same order) | Decision 6: no Vermilion code in a boot that isn't Vermilion's. No squatter, so IONDRV can attach. VermilionTrust only allow-lists Vermilion's cdhashes, VermilionAudio is inert without the daemon [V, KEXTS.md] |
 | `Misc/Security/ScanPolicy` 0 → **524547** (`0x80103` = `OC_SCAN_FILE_SYSTEM_LOCK` + `OC_SCAN_DEVICE_LOCK` + `OC_SCAN_ALLOW_FS_APFS` + `OC_SCAN_ALLOW_DEVICE_NVME`) | Only APFS containers on NVMe are scanned. Not listed any more: the ESP (Limine, `EFI\BOOT\BOOTX64.EFI`), the USB stick, the LUKS partition. They stay reachable through F8 (§3). Without this, the ESP's entry could be listed first and become the autostart target [I: the list follows the firmware's handle order]. The internal SSD is NVMe: `Boot0080`'s device path has an NVMe namespace node (`03 17`) [V, 2026-12-06] |
 | `Misc/Boot/HideAuxiliary` false → **true** | Recovery entries (both containers), Time Machine, the UEFI Shell tool and system entries are no longer listed, so none can become the autostart target. Space in the picker shows them. APFS recoveries aren't even added with it [V, 1.0.8 `BootEntryManagement.c`] |
-| `Misc/Boot/Timeout` 10 → **5** | Autostart of the one listed entry (§3). Any key stops the timer |
+| `Misc/Boot/Timeout` 10 → **5** | Autostart of the one listed entry (§3). An arrow key stops the timer (Enter and Space act, Shift is Safe Mode) |
 | `Misc/Security/AllowSetDefault` true → **false** | Ctrl+Enter or a held `=`/`+` key while picking would otherwise move the shared default (`Boot0080`) to "macOS Installer" or "Ryzentosh-Test", and the USB tree would then boot that through VermilionBoot, dark [V, OpenCore docs per the review] |
-| `Misc/Boot/InstanceIdentifier` "" → **`RZTEST`**, plus one file `.contentVisibility` containing `RZTEST:Disabled` next to the daily `boot.efi`: `<daily Preboot>/0CE349F0-8FC4-4B9A-9BCD-C563CB9D8DA3/System/Library/CoreServices/.contentVisibility` (written by the Orchestrator, **stays permanently**) | The shared default is "Macintosh HD": without the hiding the dev EFI would highlight it and **autostart the daily installation without the squat.** The instance-scoped line hides it in the dev EFI only; a hidden entry isn't added at all, so it can't be the default [V, 1.0.8 `ReadEntryVisibility`]. An instance with an empty identifier (the USB tree b2b2252 and C′: `""` [V, git]) ignores lines with a colon, so the USB picker still shows "Macintosh HD" [V: OpenCore source/docs per the re-check]. **Byte check after writing:** `xxd` must show exactly `RZTEST:Disabled` plus an optional LF; a file with only `Disabled` would hide the daily entry in the USB picker too, and Linux can't write APFS to undo it. macOS updates remove non-Apple files next to `boot.efi` (updates are off; after any daily update, re-check the file); `<Preboot>/<UUID>/.contentVisibility` is the documented alternative location |
+| `Misc/Boot/InstanceIdentifier` "" → **`RZTEST`**, plus the same file `.contentVisibility` containing `RZTEST:Disabled` in **two** places in the daily Preboot: (a) next to the daily `boot.efi`, `<daily Preboot>/0CE349F0-8FC4-4B9A-9BCD-C563CB9D8DA3/System/Library/CoreServices/.contentVisibility`, and (b) `<daily Preboot>/0CE349F0-8FC4-4B9A-9BCD-C563CB9D8DA3/.contentVisibility` (written by the Orchestrator **before the stage**, O3; **both stay permanently**) | The shared default is "Macintosh HD": without the hiding the dev EFI would highlight it and **autostart the daily installation without the squat.** The instance-scoped line hides it in the dev EFI only; a hidden entry isn't added at all, so it can't be the default [V, 1.0.8 `ReadEntryVisibility`]. An instance with an empty identifier (the USB tree b2b2252 and C′: `""` [V, git]) ignores lines with a colon, so the USB picker still shows "Macintosh HD" [V: OpenCore source/docs per the re-check]. **Byte check after writing, both files:** `xxd` must show exactly `RZTEST:Disabled` plus an optional LF; a file with only `Disabled` would hide the daily entry in the USB picker too, and Linux can't write APFS to undo it. **Fail-open:** if OpenCore can't read the file, the entry shows (`ReadEntryVisibility` returns Normal), and with the autostart the dev EFI would then boot the daily installation after 5 s. Hence two copies: OpenCore reads the leaf first, then the `<UUID>` folder (`InternalGetBootEntryFile`; docs: macOS updates remove non-Apple files next to `boot.efi`, the folder copy is the documented update-proof place). **Recurring check:** O2 (and every daily boot report) confirms both files are present and byte-exact; if either is missing, rewrite it before the next restart without F8 |
 
 Nothing else changes: `SecureBootModel` Disabled, `csr-active-config` 0x0A03, AMFIPass, boot-args (`phxdebug=1` stays;
 without VermilionBoot nothing reads it [I]), `DisableVariableWrite`, `RequestBootVarRouting`, `WriteFlash`, `ShowPicker`
@@ -180,7 +180,7 @@ Tahoe.app`):
 
 ```
 sudo "<app>/Contents/Resources/startosinstall" \
-  --volume /Volumes/Ryzentosh-Test --agreetolicense --nointeraction --rebootdelay 60
+  --volume /Volumes/Ryzentosh-Test --agreetolicense --nointeraction --rebootdelay 300
 ```
 
 - Before running it: `diskutil info /Volumes/Ryzentosh-Test` must show volume UUID `683623C6-56FE-40FD-A870-AFB58444E3B3`
@@ -194,17 +194,22 @@ sudo "<app>/Contents/Resources/startosinstall" \
   OpenCore's default. The dev EFI finds the installer entry anyway: it is the only one it lists (§3).
 - **No restart without F8 between O3 (stage) and the end of the prepare phase.** Until the prepare phase has written the
   installer entry, the test container has nothing bootable, and the dev EFI's fallback would show auxiliary entries and
-  start a Recovery after 5 s (§3, "zero entries"). If the Mac restarts by itself in that time: F8 → USB.
+  start the daily Recovery after 5 s (§3, "zero entries"). If the Mac restarts by itself in that time: F8 → USB.
+- **Pre-restart check (Orchestrator):** use `--rebootdelay 300` (not 60). When `startosinstall` reports that it will
+  restart, check read-only that the test container now has a Preboot volume holding
+  `683623C6-56FE-40FD-A870-AFB58444E3B3/com.apple.installer/boot.efi` (or another `com.apple.installer` folder in that
+  container) [I: where the installer stages; this check turns it into V]. If it's absent: tell the owner to hold F8 at the
+  restart and pick the USB; stop and report.
 - `startosinstall --usage` may not list `--volume` or `--nointeraction` although they're accepted [I]. **Stop rule:** if
   `startosinstall` refuses `--volume`, stop. Never `--eraseinstall`, never a target picked in a GUI installer.
-- `--rebootdelay 60` restarts the Mac by itself after the prepare phase. The agents run on the Dell, so they don't stop;
+- `--rebootdelay 300` restarts the Mac by itself after the prepare phase. The agents run on the Dell, so they don't stop;
   the Orchestrator watches `tailscale ping` / ssh and reads the Mac again after the installation. The owner has O5 to O7
   on their phone (this file on GitHub) before phase A starts.
 
 What the internal picker shows: normally **one entry**, "macOS Installer" (during the installation; its name comes from the
 `com.apple.installer` folder [V, 1.0.8 `BootEntryInfo.c`]) or "Ryzentosh-Test", with a 5 s countdown. Anything else is a
-deviation: "Macintosh HD" (the hiding failed, **never**), Recovery or "Reset NVRAM" entries (the zero-entry fallback or
-Space was pressed, **never**). Limine and the USB stick aren't listed any more; they are in the F8 menu. **Don't hold Shift
+deviation: "Macintosh HD" (the hiding failed, **never**), Recovery entries or "UEFI Shell" (the zero-entry fallback or
+Space was pressed, **never**). ("Reset NVRAM" can't appear: `ResetNvramEntry.efi` isn't loaded.) Limine and the USB stick aren't listed any more; they are in the F8 menu. **Don't hold Shift
 during the countdown or while picking:** that boots Safe Mode [V, OpenCore hotkey source per the review]. Don't press
 Space (shows the auxiliary entries) or Ctrl.
 
@@ -234,12 +239,15 @@ Normal operation after the installation:
    Dell's `efibootmgr` lists the Dell's own firmware and says nothing about this machine. The dev EFI no longer lists
    Limine.
 4. **O2 (Orchestrator, read-only, before phase A and after O7):** read `BootOrder`/`Boot0080` and check that it still names
-   "Macintosh HD" on the partition `C3F0D09D-…`. No owner action.
-5. The dev EFI has `AllowSetDefault` false, so nothing picked there can move the default. In the USB picker
+   "Macintosh HD" on the partition `C3F0D09D-…`, and that both `.contentVisibility` files are present and byte-exact
+   (§2.3). Repeat after any daily update or Preboot change. No owner action.
+5. **Daily updates** (off; if ever enabled): their restarts would land on the dev EFI, where the daily entries are hidden.
+   Hold F8 → USB at each update restart.
+6. The dev EFI has `AllowSetDefault` false, so nothing picked there can move the default. In the USB picker
    `AllowSetDefault` is still true (separate proposal #23; the USB stays untouched): **never press Ctrl, `=` or `+` while
    picking in the USB picker, and never use Ctrl+Enter there to get the autostart**: it would move the shared default
    to Ryzentosh-Test and the USB would autostart it through VermilionBoot. Undo is Ctrl+Enter on "Macintosh HD" there.
-6. **No agent-set BootNext** (ADR-0006; it would need `RequestBootVarRouting` off, an owner decision).
+7. **No agent-set BootNext** (ADR-0006; it would need `RequestBootVarRouting` off, an owner decision).
 
 **How the autostart works without touching the shared default** [V: OpenCore 1.0.8 source, tag `1.0.8`
 (6fe4d15), `Library/OcBootManagementLib`; read 2026-12-06]:
@@ -247,7 +255,7 @@ Normal operation after the installation:
 1. `OcRunBootPicker` with `ShowPicker` true calls `OcScanForBootEntries`. It first creates the entries named in
    `BootOrder` (`0080` = Macintosh HD), then walks the filesystems in the firmware's handle order and adds the blessed entry
    of every filesystem that has none yet (`BootEntryManagement.c`, `OcScanForBootEntries`).
-2. **The default is the first entry that gets registered** and isn't a tool or system entry (`InternalRegisterBootEntry`:
+2. **The default is the first entry that gets registered** and isn't a tool or system entry (`RegisterBootOption`:
    "If no options were previously found … this is the default one"). The highlight and the timeout go to that entry
    (`BuiltinPicker.c`).
 3. An entry hidden by `.contentVisibility` (`RZTEST:Disabled`) is **never registered**: `AddBootEntryOnFileSystem` returns
@@ -265,12 +273,14 @@ Normal operation after the installation:
    restart anyway (O5) and can stop the timer with an arrow key.
 
 **Zero entries (the one unsafe case)** [V, `OcBootManagementLib.c` `OcRunBootPicker`]: if the scan finds no entry while
-`HideAuxiliary` is on, OpenCore re-scans with auxiliary entries shown **and keeps the timeout**, so the first Recovery
-(likely the daily one) would start after 5 s. That happens only when the test container has nothing bootable: between the
-stage (O3) and the end of the prepare phase, after an installer failure that removed its folder, or after §6.B. A Recovery
-writes nothing by itself, but it isn't the target and breaks the "never Recovery" rule. Mitigations: no restart without F8
-in that gap (§2.4), the stop rule (§8), and §6.B stages another tree before the container goes. The alternative, `Timeout`
-0 for the window plus a second stage afterwards, removes this case but costs a second stage; one stage is proposed.
+`HideAuxiliary` is on, OpenCore re-scans with auxiliary entries shown **and keeps the timeout**, so **the daily Recovery**
+would start after 5 s (`Boot0080` is processed first, and once `HideAuxiliary` is off the hidden daily entry's APFS
+recovery is added). That happens only when the test container has nothing bootable: between the stage (O3) and the end
+of the prepare phase, after an installer failure that removed its folder, or after §6.B. After a failed install,
+**every power-on without F8 boots the daily Recovery until another tree is staged.** A Recovery writes nothing by itself,
+but it isn't the target and breaks the "never Recovery" rule. Mitigations: no restart without F8 in that gap and the
+pre-restart check (§2.4), the stop rule (§8), and §6.B stages another tree before the container goes. Decided by the
+Orchestrator 2026-12-06: one stage, no `Timeout` 0 window.
 
 Firmware handle order isn't known for this machine (the saved OpenCore logs have no `OCB:` scan lines), so the plan doesn't
 rely on it: with the ESP and the USB excluded there is nothing that could come before the target.
@@ -315,8 +325,8 @@ It **can't** change the USB tree, the daily installation's auxiliary KC, approva
     (`CSR_ALLOW_UNAPPROVED_KEXTS`) the user-approval prompt for `/Library/Extensions` kexts is expected to be skipped [I];
     otherwise the approval happens in System Settings on this screen.
   - **Without a picture (fallback):** the installer phases need no input [I]. The owner can't tell "installing" from
-    "Setup Assistant waiting" from "hung", so the end criterion is time: **90 minutes after the last pick with no return to
-    the picker**, hold the power button. This can interrupt writes in the test container and on the daily Data volume,
+    "Setup Assistant waiting" from "hung", so the end criterion is time: **90 minutes after the last picker (autostart) with no
+    return to the picker**, hold the power button. This can interrupt writes in the test container and on the daily Data volume,
     which is mounted read-write in these phases (§4); the next daily boot report is checked for APFS errors. Then boot the
     daily installation (F8 → USB) and check read-only: `/var/log/install.log` on the dev installation's Data volume (did
     it finish?) and whether `/var/db/.AppleSetupDone` is absent. If the install didn't finish: stop, evidence to the PR.
@@ -333,8 +343,8 @@ It **can't** change the USB tree, the daily installation's auxiliary KC, approva
 
 ## 6. Cleanup and removal
 
-**A. After the installation (always):** **no rollback** of the internal tree: the dev EFI stays, and so does the
-`.contentVisibility` file. The only cleanup:
+**A. After the installation (always):** **no rollback** of the internal tree: the dev EFI stays, and so do both
+`.contentVisibility` files. The only cleanup:
 
 1. Delete the scratch volume "Ryzentosh-Installer" (`DF643392-B2BC-48DC-B4D5-6661DEA53F9B`) with `diskutil apfs
    deleteVolume <its current diskNsM>`, taking the identifier from `diskutil info DF643392-B2BC-48DC-B4D5-6661DEA53F9B`
@@ -354,11 +364,15 @@ It **can't** change the USB tree, the daily installation's auxiliary KC, approva
    `RYZENTOSH_OWNER_APPROVED=1`). The partition becomes free space [V: `man diskutil`]; OpenCore's pickers drop the entries
    by themselves; the fstab goes with it.
 4. **Before step 3:** the Orchestrator stages another internal tree. With the container gone, the dev EFI would have zero
-   entries and start a Recovery after 5 s (§3). After step 3: remove the `.contentVisibility` file from the daily Preboot.
+   entries and start the daily Recovery after 5 s (§3). Which tree is an owner decision then: a copy of the USB tree
+   (b2b2252, Vermilion, autostarts "Macintosh HD" after 10 s, the daily boots without F8 again), or C′ (also Vermilion,
+   the same 10 s autostart of "Macintosh HD"). After step 3: remove both `.contentVisibility` files from the daily Preboot
+   (an empty-identifier tree ignores them anyway).
 5. Optional, give the space back to Linux: bridge task draft
    [`bridge-drafts/0007-grow-linux-after-test-removal.md`](bridge-drafts/0007-grow-linux-after-test-removal.md)
    (grow the Linux partition to sector 1743806463, then `cryptsetup resize root`, then `btrfs filesystem resize max /`).
-   Not synced to the ESP.
+   It names partitions by PARTUUID and start sector and derives their numbers in Linux right before use. Not synced to
+   the ESP.
 6. Firmware NVRAM: nothing to undo; the default points at the daily installation.
 
 ## 7. Owner steps
@@ -369,15 +383,15 @@ It **can't** change the USB tree, the daily installation's auxiliary KC, approva
 | O1 | ~~Approval~~: given 2026-12-06 ~19:40, with the permanent layout | owner | — |
 | O2 | Orchestrator reads `BootOrder`/`Boot0080` (passed 2026-12-06 19:38) | Orch. | 1 min |
 | — | Orchestrator: fetch and check the installer onto the scratch volume (route 2/2b); Lead builds the dev EFI (PR #25); Fable review; dry run | agents | 30–60 min, no owner |
-| O3 | Orchestrator: take the lock, record PR #18's result, record the live tree's hash, stage the dev EFI (once), re-hash, write the `.contentVisibility` file and check its bytes. Owner: confirm the BIOS order is internal first; the Mac stays booted from the USB (daily). **From here to the end of the prepare phase: no restart without F8** (§2.4) | owner + Orch. | 10 min |
+| O3 | Orchestrator: take the lock, record PR #18's result, record the live tree's hash; **first** write both `.contentVisibility` files and byte-check them (C′ and the USB tree ignore them), **then** stage the dev EFI (once) and re-hash. Owner: confirm the BIOS order is internal first; the Mac stays booted from the USB (daily). **From here to the end of the prepare phase: no restart without F8** (§2.4) | owner + Orch. | 10 min |
 | O4 | Orchestrator checks the target volume's UUID, then starts phase A (`startosinstall`) in the daily installation; it restarts the Mac by itself after the prepare phase | Orch. | 20–40 min [I] |
 | O5 | At each restart (1–3 times [I]): the internal picker should list only "macOS Installer" (later "Ryzentosh-Test") and start it after 5 s; do nothing. If it lists or highlights anything else: arrow key (stops the timer), move to the target, Enter; no target: power off, F8 → USB, report. **Never "Macintosh HD", never Recovery, no Shift/Ctrl/Space/`=`/`+`.** Report what the picker listed and what the screen shows after it (picture or dark: rung 0b's result). Dark: wait 90 min after the last picker with no picker return, then hold power (§5) | owner | 30–90 min, mostly waiting |
 | O6 | Setup Assistant (if there's a picture): local account, no Apple ID, no FileVault, updates off | owner | 10 min |
-| O7 | Full power-off; power on with F8: **check that the F8 menu lists "Limine"** (don't pick it), pick the USB (daily). Orchestrator: fstab lines, delete the scratch volume, re-read `Boot0080` (§6.A). Then one restart without F8: the internal picker must list only "Ryzentosh-Test" and start it after 5 s with no key pressed (the autostart check) | owner + Orch. | 15 min |
+| O7 | Full power-off; power on with F8: **check that the F8 menu lists "Limine" or "UEFI OS"** (don't pick it), pick the USB (daily). Orchestrator: fstab lines, delete the scratch volume, re-read `Boot0080` (§6.A). Then one restart without F8: the internal picker must list only "Ryzentosh-Test" and start it after 5 s with no key pressed (the autostart check) | owner + Orch. | 15 min |
 | O7′ | Only if dark at O5/O6: the offline account creation (approved with the plan), then one boot of "Ryzentosh-Test" to check auto-login through the boot report | owner | 15 min |
 
-Total owner time: about 1.5 to 3 hours, mostly waiting at O4/O5. The session can stop after O4 or after any O5 restart; a
-later pick of "macOS Installer" resumes the installation [I].
+Total owner time: about 1.5 to 3 hours, mostly waiting at O4/O5. Any power-on without F8 resumes the installation by
+itself (autostart of "macOS Installer") [I]; to pause, power off and use F8 → USB.
 
 ## 8. Stop rules
 
@@ -387,17 +401,20 @@ later pick of "macOS Installer" resumes the installation [I].
   `/var/log/install.log` in the test container read-only.
 - An installer error screen or a restart loop: power off, F8 → USB, collect the logs, no workaround.
 - Anything that wants to write to the daily container, the ESP outside `EFI/OC*`, NVRAM, or the Linux partition: stop.
-  **The one approved exception** is the `.contentVisibility` file next to the daily `boot.efi` (permanent).
+  **The one approved exception** is the two `.contentVisibility` files in the daily Preboot (next to `boot.efi` and in
+  the `0CE349F0-…` folder; permanent).
 - The installer package refuses the scratch volume as a target: don't force it, go to route 2b. Stop only if route 2b's
   checks fail (postinstall does something else, `codesign`, or the 25G241 check).
 - `startosinstall` refuses `--volume`: stop. Never `--eraseinstall`.
 - One EFI stage for the dev EFI in this window. If it needs a fix, the fix is a new reviewed candidate, staged after the
   installation is finished or abandoned.
 - "Macintosh HD" shows in the internal picker (the hiding didn't work): arrow key, move off it, pick the target, report it.
-- The internal picker lists Recovery, "Reset NVRAM" or anything but the target (zero-entry fallback or the scan policy
+- The internal picker lists Recovery, "UEFI Shell" or anything but the target (zero-entry fallback or the scan policy
   didn't hold): arrow key to stop the timer; pick the target if it is listed, otherwise power off, F8 → USB, report.
-- The F8 menu has no "Limine" entry at O7: report it (Linux would need a firmware entry or a dev EFI change; no fix in
-  this window).
+- The F8 menu has neither "Limine" nor "UEFI OS" at O7: report it. Linux is still reachable through F8 → USB: the USB
+  picker (`ScanPolicy` 0) lists the internal ESP's `EFI\BOOT\BOOTX64.EFI`, which is Limine. No fix in this window.
+- O2 or a boot report finds a `.contentVisibility` file missing or not byte-exact: no restart without F8 until the
+  Orchestrator has rewritten it.
 - Never Reset NVRAM, never Safe Mode (don't hold Shift while picking), never Recovery from the internal picker.
 
 ## 9. Risks
@@ -406,11 +423,12 @@ later pick of "macOS Installer" resumes the installation [I].
 |---|---|---|
 | The 25G241 package disappears from the catalog, or fails the signature/SHA-1 check | no installation | listed (product 142-28081); a different build is never used (pin) |
 | IONDRV gives no picture (rung 0b fails) | blind Setup Assistant | offline account (§5); still evidence for ADR-0001 |
-| The dev EFI autostarts the daily installation | daily boots without the squat: IONDRV, WindowServer stores settings, `phxboot` runs without VermilionBoot (Decision 6) | daily entry hidden and never registered (§2.3, §3 [V]); byte check of the hiding file; O5/O7 check what the picker lists; if it happens: power off, F8 → USB, report it |
+| The dev EFI autostarts the daily installation | daily boots without the squat: IONDRV, WindowServer stores settings, `phxboot` runs without VermilionBoot (Decision 6) | daily entry hidden and never registered (§2.3, §3 [V]); two hiding files, byte-checked, written before the stage; O5/O7 check what the picker lists; if it happens: power off, F8 → USB, report it |
 | Zero entries in the dev EFI (test container has nothing bootable) | fallback lists auxiliary entries and starts a Recovery after 5 s | only in the O3-to-prepare gap, after a failed install or after §6.B: no restart without F8 in the gap; stop rule; §6.B stages another tree first (§3) |
 | Default moved by Ctrl+Enter/`=`/`+` in the USB picker (e.g. to get the autostart) | the USB tree boots the dev installation through VermilionBoot, dark | autostart lives in the dev EFI instead; owner briefing; separate proposal #23; undo with Ctrl+Enter on "Macintosh HD" in the USB picker |
 | Limine no longer in the dev EFI's picker | Linux only through F8 | firmware entry "Limine" [V 2026-11-27], re-checked at O7 |
-| A daily macOS update removes `.contentVisibility` | the daily entry shows again in the internal picker | updates off; re-check the file after any daily update |
+| A `.contentVisibility` file is lost (a daily macOS update removes the one next to `boot.efi`) or unreadable | fail-open: the dev EFI autostarts the daily installation without the squat | two copies (leaf + `<UUID>` folder); updates off; O2 and the boot report check both; rewrite before any restart without F8 |
+| A daily macOS update (if ever enabled) | its restarts land on the dev EFI, where the daily entries are hidden | hold F8 → USB at each update restart |
 | Dev installation or installer writes to the daily Data volume (automount) | stray files or Spotlight indexes on the daily installation | fstab `noauto` from O7 on; installer phases and first boot not covered |
 | GPU state carried over a warm restart | dark daily boot | full power-off after a failed GPU test |
 | Root or kernel code in the dev installation writes other partitions | data loss outside the test container | code rules, no mounts of other volumes from test scripts; backups as today |
@@ -430,7 +448,12 @@ internal dev, every disk reference by UUID or offset (the GPT entries were renum
 internal auto-boot as a separate proposal. **Addendum the same evening (owner via the Orchestrator):** power-on must boot
 Ryzentosh-Test by itself, without moving the shared default. Designed into the same single stage from the OpenCore 1.0.8
 source: `ScanPolicy` 0x80103, `HideAuxiliary` true, `Timeout` 5 (§2.3, §3), zero-entry case and Linux via F8 recorded.
-Review of this rewrite and of PR #25: claude-fable-5-2 / high, see the PR.
+Review of this rewrite and of PR #25 (claude-fable-5-2 / high, 2026-12-06): **"ready after small fixes"**, package unchanged
+(sha_tree `f1ca76dc…53bc53` reproduced). Applied: the hiding file is fail-open under autostart, so two copies (leaf and
+`<UUID>` folder), written and byte-checked **before** the stage, rechecked at O2 and in boot reports; `--rebootdelay 300`
+plus a pre-restart check for the installer folder; zero-entry target named (the daily Recovery); Linux also via F8 → USB
+picker, "UEFI OS" accepted at O7; bridge draft 0007 by PARTUUID/start sector; §6.B names the replacement trees; nits
+(`RegisterBootOption`, no "Reset NVRAM" entry, Timeout-0 leftovers, arrow-key wording, daily updates need F8).
 
 **Earlier passes (claude-fable-5-2 / high), all applied:** fff26a4 "not yet" (OpenCore's default was already set; `Timeout
 0` alone doesn't stop an Enter on the preselected daily entry; plus 8 should-fix, 7 nits); cac4c3d "ready after small
