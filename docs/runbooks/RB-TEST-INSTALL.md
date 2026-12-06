@@ -1,7 +1,7 @@
-# RB-TEST-INSTALL: the Ryzentosh-Test dev installation (macOS 26.7.1) and the permanent internal dev EFI
+# RB-TEST-INSTALL: the Ryzentosh dev installation (macOS 26.7.1) and the permanent internal dev EFI
 
 Status: **approved by the owner on 2026-12-06 (O1); the window is now. Permanent layout:** the internal ESP's `EFI/OC`
-(BIOS boot #1) is the **dev EFI** and boots only the dev installation "Ryzentosh-Test" ("our new macOS developer
+(BIOS boot #1) is the **dev EFI** and boots only the dev installation "Ryzentosh" ("our new macOS developer
 environment only, no iCloud"), **by itself after 5 s** (owner addendum 2026-12-06, §3). The daily "Macintosh HD" (iCloud)
 boots only with **F8 → USB known-good** (Ryzentosh-EFI b2b2252, untouched); Linux with **F8 → "Limine"**. Author: Ryzentosh-EFI Lead (claude-opus-5-5 / high), 2026-12-04, rewritten for the permanent layout on
 2026-12-06. Reviews: §11. Request: owner 2026-12-04 "Yes plan the test install" (Ryzentosh-GPU ADR-0001 owner point 2 /
@@ -19,28 +19,29 @@ names partitions and containers **only by UUID or byte offset**. Every command t
 - **Where:** the **test container** (APFS container `1D582BDF-95B2-462C-9C94-DF527C9F2826`, on the partition at byte
   offset 616562688000), 276.3 GB, created from space taken off the Linux partition (Option L, done 2026-12-04). It has its
   own Preboot, Recovery and VM volumes once installed. 25G241 plus the KDK and developer tools needs about 35 GB.
-- **How:** `startosinstall --volume` from the running daily macOS (booted from the USB or from the internal C′ tree; both
-  load Vermilion). The copy phase runs with the
+- **How:** Apple's installer app ("Install macOS Tahoe"), run in the daily macOS (booted from the USB or from the internal
+  C′ tree; both load Vermilion), with the owner picking the volume "Ryzentosh" in its disk list. (`startosinstall` in
+  25G241 rejects `--volume` [V, 2026-12-06].) The copy phase runs with the
   daily picture. The installer's restarts land on the internal **dev EFI** (BIOS boot #1): the live C′ tree minus the
   three Vermilion kexts, with `AllowSetDefault` false, `InstanceIdentifier` `RZTEST` and the daily entry hidden from that
   picker, and an autostart that needs no shared default: `ScanPolicy` APFS on NVMe only, `HideAuxiliary` true, `Timeout`
   5 (§2.3, §3). Ryzentosh-EFI PR #25. Without `VermilionBoot` nothing squats the framebuffer category,
   so IONDRV can show the GOP picture [I]. That is ADR-0001 rung 0b, so the installation also answers rung 0b.
-- **Two EFIs, two installations:** internal = dev EFI → Ryzentosh-Test; USB = known-good (Vermilion) → Macintosh HD. The
+- **Two EFIs, two installations:** internal = dev EFI → Ryzentosh; USB = known-good (Vermilion) → Macintosh HD. The
   dev EFI stays; there is **no rollback to C′** after the installation (§6.A).
 - **Default:** OpenCore's default is one shared NVRAM variable, `Boot0080` = "Macintosh HD" on the daily partition
   [V, 2026-12-06]. The USB tree needs it, so it **stays**. The dev EFI can't move it (`AllowSetDefault` false) and hides
   that entry, and macOS can't write it (`DisableVariableWrite`). No BootNext, no Ctrl+Enter. With the default entry hidden,
   OpenCore 1.0.8 makes the **first listed entry** the default [V, source, §3], and the dev EFI lists only the test
-  container's entry: "macOS Installer" during the installation, "Ryzentosh-Test" afterwards. It boots that after 5 s.
+  container's entry: "macOS Installer" during the installation, "Ryzentosh" afterwards. It boots that after 5 s.
 - **If IONDRV shows no picture:** the installer phases still finish on their own. The account is then created offline from
   the daily installation (§5, fallback). No Vermilion stack goes onto the dev installation.
 - **Installer:** `softwareupdate --list-full-installers` lists none, but Apple's catalog has `InstallAssistant.pkg` for
   **26.7.1 25G241** (product 142-28081, 18.38 GB) [V, §2.1]. The daily container has only 16.1 GB free, so the installer
-  goes onto the scratch volume "Ryzentosh-Installer" in the test container (route 2). **Downloaded and checked
-  2026-12-06** [V]: Apple signature, TOC SHA-1 = catalog digest, all 1753 chunklist hashes match; the scratch volume is an
-  accepted target.
-- **Decided (Orchestrator, technical):** route 2 (accepted; 2b stays the fallback); hide the daily entry in the dev EFI's picker, permanently; the
+  goes onto the scratch volume "Ryzentosh-Installer" in the test container. **Downloaded and checked 2026-12-06** [V]:
+  Apple signature, TOC SHA-1 = catalog digest, all 1753 chunklist hashes match. The app was assembled by route 2b (route 2
+  is unsafe, §2.1). The installer app still needs about 17.7 GB free on the **boot** volume (§2.4).
+- **Decided (Orchestrator, technical):** route 2b (route 2 dropped); hide the daily entry in the dev EFI's picker, permanently; the
   offline-account fallback; fstab `noauto`. **Owner:** approval (given) and the window.
 
 ## 1. Where: Option L (done)
@@ -51,7 +52,7 @@ names partitions and containers **only by UUID or byte offset**. Every command t
 |---|---|---|
 | **ESP** (shared with Linux/Limine) | `63F7967D-8567-4B43-A507-CEB98095FF48`, offset 1048576, 2.1 GB | FAT32 "NO NAME"; OpenCore writes only `EFI/OC*` |
 | **Linux** (Omarchy) | `514771D4-4F86-4F28-B87F-89F32C8E1FDD`, offset 2148532224, 614.4 GB; type `4F68BCE3-…` (Linux root x86-64) | LUKS2 → btrfs, 569.5 GiB |
-| **test container** | `27E47CA1-2466-416B-A0E8-1995B3510DB9`, offset **616562688000** (sector 1204224000, = 588000 MiB, the new end of Linux), 276.3 GB, ends exactly where the daily partition starts | container `1D582BDF-95B2-462C-9C94-DF527C9F2826`, 274.0 GB not allocated; volume "Ryzentosh-Test" `683623C6-56FE-40FD-A870-AFB58444E3B3` (empty, no role); scratch volume "Ryzentosh-Installer" `DF643392-B2BC-48DC-B4D5-6661DEA53F9B` (created by the Orchestrator for route 2) |
+| **test container** | `27E47CA1-2466-416B-A0E8-1995B3510DB9`, offset **616562688000** (sector 1204224000, = 588000 MiB, the new end of Linux), 276.3 GB, ends exactly where the daily partition starts | container `1D582BDF-95B2-462C-9C94-DF527C9F2826`, 274.0 GB not allocated; volume "Ryzentosh" `683623C6-56FE-40FD-A870-AFB58444E3B3` (renamed from "Ryzentosh-Test" by the owner 2026-12-06 20:26; empty, no role); scratch volume "Ryzentosh-Installer" `DF643392-B2BC-48DC-B4D5-6661DEA53F9B` (created by the Orchestrator for route 2) |
 | **daily container** | `C3F0D09D-D020-41B9-9EF4-F8162967C459`, offset **892828909568** (sector 1743806464), 107.4 GB | container `165E0022-E2FF-4ED0-A8F3-666021660DE2`, **16.1 GB not allocated**; Macintosh HD (System, seal broken), Data, Preboot (volume group folder `0CE349F0-8FC4-4B9A-9BCD-C563CB9D8DA3`), Recovery, VM; FileVault off |
 | **USB known-good** | FAT32 volume `09529A66-EA62-3722-B753-6172ED2D3E2F` ("BIOS") | OpenCore 1.0.8 bootstrap + Ryzentosh-EFI b2b2252 tree |
 
@@ -82,7 +83,7 @@ untouched; control-plane `logs-local/bridge/0002-disk-resize/`). Omarchy reboote
 | Logs, test builds, boot reports | under 5 GB | I |
 | **Total** | **about 35 GB** | I |
 
-The installer (18.38 GB; route 2 hard-links it into the app, so no second copy) lives on the scratch volume in the
+The installer (18.38 GB; route 2b hard-links it into the app, so no second copy) lives on the scratch volume in the
 test container, **never on the daily container**. The scratch volume is deleted in §6.A.
 
 ## 2. How to install without a picture during the installer phases
@@ -108,18 +109,19 @@ Newer builds in the catalog (25G332, 25G342, 27.x) are **not** used: macOS is pi
 
 Route (route 1, `softwareupdate --fetch-full-installer`, would write to the daily `/Applications` and is out: 16.1 GB free):
 
-- **Route 2 (accepted):** the package is on the scratch volume "Ryzentosh-Installer" (`DF643392-…`).
-  `installer -volinfo -pkg <pkg>` lists `/Volumes/Ryzentosh-Installer` as a target [V, 2026-12-06; the earlier
-  `rootVolumeOnly` refusal guess was wrong]. `installer -pkg <pkg> -target /Volumes/Ryzentosh-Installer` needs root, so it
-  runs at O3 with the owner's sudo; it puts the app at `/Volumes/Ryzentosh-Installer/Applications/Install macOS Tahoe.app`.
-  The `postinstall` (`link_shared_support.bash`, read in full by the Orchestrator [V]) only creates `<target>Applications/
-  Install macOS Tahoe.app/Contents/SharedSupport`, hard-links the `.pkg` there as `SharedSupport.dmg` (`ln -fFh`, same
-  device; otherwise it copies), then `chmod 0644`, `chown root:wheel`, `chflags norestricted`. All on the scratch volume.
-- **Route 2b (fallback only, if route 2 fails at O3) [I]:** `pkgutil --expand-full <pkg> /Volumes/Ryzentosh-Installer/ia-expanded`, copy the expanded app to
-  `/Volumes/Ryzentosh-Installer/Install macOS Tahoe.app`, read the expanded `Scripts/postinstall.sh` and do **exactly**
-  what it does to put the 18 GB in place (probably the `.pkg` itself as `Contents/SharedSupport/SharedSupport.dmg`, by link
-  or copy [I]). If the script does anything else (other paths, other volumes, network): stop. Check: `codesign --verify
-  --deep --strict` on the app and the build check below. Either fails: stop. Nothing is written to the daily container.
+- **Route 2 (`installer -pkg -target`): unsafe, dropped** [V, 2026-12-06]. `installer -volinfo` accepts the scratch volume,
+  but the `postinstall` (`link_shared_support.bash`) builds its path as `"${3}Applications"`. With `-target
+  /Volumes/Ryzentosh-Installer` (no trailing slash) that is `/Volumes/Ryzentosh-InstallerApplications`, a new folder on
+  the **boot** volume, and the hard link fails across devices, so it falls back to copying 18 GB there. It filled the
+  daily volume for about a minute (105 MB free) before the Orchestrator removed it. Never run route 2 again; if ever, only
+  with a trailing slash on the target and the daily's free space watched.
+- **Route 2b (used, worked) [V]:** `pkgutil --expand-full <pkg> /Volumes/Ryzentosh-Installer/ia-expanded`, `ditto` the
+  expanded app to `/Volumes/Ryzentosh-Installer/Install macOS Tahoe.app`, then do what `postinstall` does, on the scratch
+  volume: hard-link the `.pkg` as `Contents/SharedSupport/SharedSupport.dmg`, `chmod 0644`, `chown root:wheel`, `chflags
+  norestricted`. Nothing is written to the daily container.
+- **Signature check of the app:** `codesign --verify --strict` rejects Apple's own installer app ("resource envelope is
+  obsolete (custom omit rules)"), the pristine payload too [V]. Use `codesign --verify --deep --no-strict` plus a diff of the
+  assembled app against the expanded payload (only `SharedSupport.dmg` added). Either fails: stop.
 - **Build check before use:** the app's `Contents/SharedSupport` metadata names **25G241**. Any other build: stop.
 
 ### 2.2 Why the USB (daily) EFI can't be used for the installation [V/O]
@@ -151,7 +153,7 @@ fallback (the copy in `backups-local/efi/<ts>/OC` too). PR #18 is superseded as 
 | `Misc/Security/ScanPolicy` 0 → **524547** (`0x80103` = `OC_SCAN_FILE_SYSTEM_LOCK` + `OC_SCAN_DEVICE_LOCK` + `OC_SCAN_ALLOW_FS_APFS` + `OC_SCAN_ALLOW_DEVICE_NVME`) | Only APFS containers on NVMe are scanned. Not listed any more: the ESP (Limine, `EFI\BOOT\BOOTX64.EFI`), the USB stick, the LUKS partition. They stay reachable through F8 (§3). Without this, the ESP's entry could be listed first and become the autostart target [I: the list follows the firmware's handle order]. The internal SSD is NVMe: `Boot0080`'s device path has an NVMe namespace node (`03 17`) [V, 2026-12-06] |
 | `Misc/Boot/HideAuxiliary` false → **true** | Recovery entries (both containers), Time Machine, the UEFI Shell tool and system entries are no longer listed, so none can become the autostart target. Space in the picker shows them. APFS recoveries aren't even added with it [V, 1.0.8 `BootEntryManagement.c`] |
 | `Misc/Boot/Timeout` 10 → **5** | Autostart of the one listed entry (§3). An arrow key stops the timer (Enter and Space act, Shift is Safe Mode) |
-| `Misc/Security/AllowSetDefault` true → **false** | Ctrl+Enter or a held `=`/`+` key while picking would otherwise move the shared default (`Boot0080`) to "macOS Installer" or "Ryzentosh-Test", and the USB tree would then boot that through VermilionBoot, dark [V, OpenCore docs per the review] |
+| `Misc/Security/AllowSetDefault` true → **false** | Ctrl+Enter or a held `=`/`+` key while picking would otherwise move the shared default (`Boot0080`) to "macOS Installer" or "Ryzentosh", and the USB tree would then boot that through VermilionBoot, dark [V, OpenCore docs per the review] |
 | `Misc/Boot/InstanceIdentifier` "" → **`RZTEST`**, plus the same file `.contentVisibility` containing `RZTEST:Disabled` in **two** places in the daily Preboot: (a) next to the daily `boot.efi`, `<daily Preboot>/0CE349F0-8FC4-4B9A-9BCD-C563CB9D8DA3/System/Library/CoreServices/.contentVisibility`, and (b) `<daily Preboot>/0CE349F0-8FC4-4B9A-9BCD-C563CB9D8DA3/.contentVisibility` (written by the Orchestrator **before the stage**, O3; **both stay permanently**) | The shared default is "Macintosh HD": without the hiding the dev EFI would highlight it and **autostart the daily installation without the squat.** The instance-scoped line hides it in the dev EFI only; a hidden entry isn't added at all, so it can't be the default [V, 1.0.8 `ReadEntryVisibility`]. An instance with an empty identifier (the USB tree b2b2252 and C′: `""` [V, git]) ignores lines with a colon, so the USB picker still shows "Macintosh HD" [V: OpenCore source/docs per the re-check]. **Byte check after writing, both files:** `xxd` must show exactly `RZTEST:Disabled` plus an optional LF; a file with only `Disabled` would hide the daily entry in the USB picker too, and Linux can't write APFS to undo it. **Fail-open:** if OpenCore can't read the file, the entry shows (`ReadEntryVisibility` returns Normal), and with the autostart the dev EFI would then boot the daily installation after 5 s. Hence two copies: OpenCore reads the leaf first, then the `<UUID>` folder (`InternalGetBootEntryFile`; docs: macOS updates remove non-Apple files next to `boot.efi`, the folder copy is the documented update-proof place). **Recurring check:** O2 (and every daily boot report) confirms both files are present and byte-exact; if either is missing, rewrite it before the next restart without F8 |
 
 Nothing else changes: `SecureBootModel` Disabled, `csr-active-config` 0x0A03, AMFIPass, boot-args (`phxdebug=1` stays;
@@ -162,7 +164,7 @@ warning.
 **Rule for the internal picker (permanent):** "Macintosh HD" is **never** booted through the dev EFI. Reason: Decision 6.
 IONDRV would take the card in the daily installation, WindowServer would store settings for it, and `local.phxboot` would
 run without VermilionBoot. Normally the picker lists one entry and starts it after 5 s. **If it lists anything else, or
-highlights anything but "macOS Installer"/"Ryzentosh-Test": press an arrow key (that stops the timer), move to the target,
+highlights anything but "macOS Installer"/"Ryzentosh": press an arrow key (that stops the timer), move to the target,
 then press Enter; if there is no target, power off and use F8 → USB.** If "Macintosh HD" shows, the hiding failed: move
 off it and report it.
 
@@ -173,24 +175,24 @@ which OpenCore draws through GOP before any kernel runs, so it has a picture [I:
 
 | Phase | Runs in | Picture | Input needed |
 |---|---|---|---|
-| A. Prepare (`startosinstall`) | the running daily installation, booted from the USB or from internal C′ (2026-12-06 15:39: internal C′) | the daily Vermilion desktop [V] | none (command line, over ssh) |
-| B. Installer phases (1–3 restarts) | macOS installer environment from the test container's Preboot, via the dev EFI | **IONDRV/GOP if rung 0b holds [I]**, otherwise dark | at each restart: check that the picker highlights **"macOS Installer"** / **"Ryzentosh-Test"** and let it start after 5 s; otherwise none [I: the phases are unattended] |
-| C. First boot, Setup Assistant | Ryzentosh-Test via the dev EFI | same as B | account creation (§5) |
+| A. Prepare (installer app) | the running daily installation, booted from the USB or from internal C′ | the daily Vermilion desktop [V] | the owner: open the app, accept the licence, **pick the volume "Ryzentosh"**, enter the password |
+| B. Installer phases (1–3 restarts) | macOS installer environment from the test container's Preboot, via the dev EFI | **IONDRV/GOP if rung 0b holds [I]**, otherwise dark | at each restart: check that the picker highlights **"macOS Installer"** / **"Ryzentosh"** and let it start after 5 s; otherwise none [I: the phases are unattended] |
+| C. First boot, Setup Assistant | Ryzentosh via the dev EFI | same as B | account creation (§5) |
 
-Phase A command (Orchestrator, owner present). The app path depends on the route (route 2
-`/Volumes/Ryzentosh-Installer/Applications/Install macOS Tahoe.app`, route 2b `/Volumes/Ryzentosh-Installer/Install macOS
-Tahoe.app`):
+Phase A (owner at the Mac, Orchestrator over ssh). `startosinstall` in 25G241 rejects `--volume` (prints its usage, with
+or without `--nointeraction`) [V, 2026-12-06], so phase A is Apple's installer app,
+`/Volumes/Ryzentosh-Installer/Install macOS Tahoe.app`:
 
-```
-sudo "<app>/Contents/Resources/startosinstall" \
-  --volume /Volumes/Ryzentosh-Test --agreetolicense --nointeraction --rebootdelay 300
-```
-
-- Before running it: `diskutil info /Volumes/Ryzentosh-Test` must show volume UUID `683623C6-56FE-40FD-A870-AFB58444E3B3`
-  in container `1D582BDF-…`. Anything else: stop.
-- `--volume` installs into the given volume; on a volume in its own container the installer creates the System/Data
-  group and that container's own Preboot, Recovery and VM [I: standard Intel behaviour; the resulting volumes are read with
-  `diskutil apfs list 1D582BDF-95B2-462C-9C94-DF527C9F2826` after phase A].
+- **Before opening it (Orchestrator):** `diskutil info /Volumes/Ryzentosh` must show volume UUID
+  `683623C6-56FE-40FD-A870-AFB58444E3B3` in container `1D582BDF-…`. Anything else: stop.
+- **Free space on the boot volume:** the app wants about **17.7 GB free on the daily (boot) volume** even when the target
+  is another volume [V: it refused at 17.2 GB, "additional 448.3 MB needed"]. Free space only by deleting caches the
+  Orchestrator names (2026-12-06: the Go build cache, 1.3 GB, gave 18.4 GB). Never delete user files for it.
+- **Disk pick (owner):** "Show All Disks" if needed, then pick **"Ryzentosh"** (the empty one, about 274 GB available).
+  **Never "Macintosh HD"** (that would reinstall the daily installation) and never "Ryzentosh-Installer". Read the name
+  under the selected disk before pressing Continue.
+- The installer creates the System/Data group in the target and that container's own Preboot, Recovery and VM [I:
+  standard behaviour; the result is read with `diskutil apfs list 1D582BDF-95B2-462C-9C94-DF527C9F2826` after phase A].
 - The prepare phase tries to bless the target as the startup disk. `DisableVariableWrite` refuses runtime `SetVariable`
   calls with the non-volatile attribute, from the start of `boot.efi` on [I, OpenCore source per the review]; evidence:
   `phxfb-squat` survives every boot although the squatter removes it in the kernel [V/O]. So the bless doesn't change
@@ -198,19 +200,16 @@ sudo "<app>/Contents/Resources/startosinstall" \
 - **No restart without F8 between O3 (stage) and the end of the prepare phase.** Until the prepare phase has written the
   installer entry, the test container has nothing bootable, and the dev EFI's fallback would show auxiliary entries and
   start the daily Recovery after 5 s (§3, "zero entries"). If the Mac restarts by itself in that time: F8 → USB.
-- **Pre-restart check (Orchestrator):** use `--rebootdelay 300` (not 60). When `startosinstall` reports that it will
-  restart, check read-only that the test container now has a Preboot volume holding
-  `683623C6-56FE-40FD-A870-AFB58444E3B3/com.apple.installer/boot.efi` (or another `com.apple.installer` folder in that
-  container) [I: where the installer stages; this check turns it into V]. If it's absent: tell the owner to hold F8 at the
-  restart and pick the USB; stop and report.
-- `startosinstall --usage` may not list `--volume` or `--nointeraction` although they're accepted [I]. **Stop rule:** if
-  `startosinstall` refuses `--volume`, stop. Never `--eraseinstall`, never a target picked in a GUI installer.
-- `--rebootdelay 300` restarts the Mac by itself after the prepare phase. The agents run on the Dell, so they don't stop;
+- **Pre-restart check (Orchestrator):** when the app finishes preparing and shows its restart countdown, check read-only
+  that the test container now has a Preboot volume holding `683623C6-56FE-40FD-A870-AFB58444E3B3/com.apple.installer/boot.efi`
+  (or another `com.apple.installer` folder in that container) [I: where the installer stages; this check turns it into V].
+  If it's absent: the owner holds F8 at the restart and picks the USB; stop and report. Never an erase-install.
+- The app restarts the Mac by itself after the prepare phase. The agents run on the Dell, so they don't stop;
   the Orchestrator watches `tailscale ping` / ssh and reads the Mac again after the installation. The owner has O5 to O7
   on their phone (this file on GitHub) before phase A starts.
 
 What the internal picker shows: normally **one entry**, "macOS Installer" (during the installation; its name comes from the
-`com.apple.installer` folder [V, 1.0.8 `BootEntryInfo.c`]) or "Ryzentosh-Test", with a 5 s countdown. Anything else is a
+`com.apple.installer` folder [V, 1.0.8 `BootEntryInfo.c`]) or "Ryzentosh", with a 5 s countdown. Anything else is a
 deviation: "Macintosh HD" (the hiding failed, **never**), Recovery entries or "UEFI Shell" (the zero-entry fallback or
 Space was pressed, **never**). ("Reset NVRAM" can't appear: `ResetNvramEntry.efi` isn't loaded.) Limine and the USB stick aren't listed any more; they are in the F8 menu. **Don't hold Shift
 during the countdown or while picking:** that boots Safe Mode [V, OpenCore hotkey source per the review]. Don't press
@@ -234,7 +233,7 @@ stops with a firmware error: stop, collect `/var/log/install.log` from the test 
 Normal operation after the installation:
 
 1. **Daily:** F8 → USB "BIOS" → its picker shows "Macintosh HD" (the default) and boots it after 10 s. Unchanged.
-2. **Dev:** power on or restart without F8 → internal dev EFI → its picker lists only "Ryzentosh-Test" and **boots it after
+2. **Dev:** power on or restart without F8 → internal dev EFI → its picker lists only "Ryzentosh" and **boots it after
    5 s by itself**. Remote and agent restarts of the dev installation come back without the owner.
 3. **Linux:** F8 → "Limine" (firmware entry `Boot0000`, `HD(1,GPT,63F7967D-…)/\EFI\limine\limine_x64.efi`; also `Boot0001`
    "UEFI OS" = `\EFI\BOOT\BOOTX64.EFI`, which is Limine) [V: the Ryzentosh's own `efibootmgr -v`, bridge 0001,
@@ -249,7 +248,7 @@ Normal operation after the installation:
 6. The dev EFI has `AllowSetDefault` false, so nothing picked there can move the default. In the USB picker
    `AllowSetDefault` is still true (separate proposal #23; the USB stays untouched): **never press Ctrl, `=` or `+` while
    picking in the USB picker, and never use Ctrl+Enter there to get the autostart**: it would move the shared default
-   to Ryzentosh-Test and the USB would autostart it through VermilionBoot. Undo is Ctrl+Enter on "Macintosh HD" there.
+   to Ryzentosh and the USB would autostart it through VermilionBoot. Undo is Ctrl+Enter on "Macintosh HD" there.
 7. **No agent-set BootNext** (ADR-0006; it would need `RequestBootVarRouting` off, an owner decision).
 
 **How the autostart works without touching the shared default** [V: OpenCore 1.0.8 source, tag `1.0.8`
@@ -270,7 +269,7 @@ Normal operation after the installation:
 5. `ScanPolicy` `0x80103` drops every filesystem that isn't on an APFS partition (by GPT type GUID) on an NVMe device
    (by the device path) before any entry is made (`InternalCheckScanPolicy`, `PolicyManagement.c`) [V]. Left: the two APFS
    containers. Daily container: Macintosh HD hidden, its Recovery hidden. Test container: the installer entry, later
-   Ryzentosh-Test, its Recovery hidden. The scratch volume and the empty data volume have no blessed booter [I].
+   Ryzentosh, its Recovery hidden. The scratch volume and the empty data volume have no blessed booter [I].
 6. Result: **one listed entry, and it is the target, in both phases.** During phase B, if the installer leaves two target
    entries at once (installer folder plus a half-installed system) [I], the first one starts; the owner watches every phase-B
    restart anyway (O5) and can stop the timer with an arrow key.
@@ -385,13 +384,13 @@ It **can't** change the USB tree, the daily installation's auxiliary KC, approva
 | O0 | ~~Reboot Omarchy after the resize~~: done 2026-12-04 | owner | — |
 | O1 | ~~Approval~~: given 2026-12-06 ~19:40, with the permanent layout | owner | — |
 | O2 | Orchestrator reads `BootOrder`/`Boot0080` (passed 2026-12-06 19:38) | Orch. | 1 min |
-| — | Orchestrator: fetch and check the installer onto the scratch volume (done 2026-12-06, route 2 accepted); Lead builds the dev EFI (PR #25); Fable review; dry run | agents | 30–60 min, no owner |
-| O3 | Orchestrator: take the lock, record PR #18's result, record the live tree's hash; **first** write both `.contentVisibility` files and byte-check them (C′ and the USB tree ignore them), **then** stage the dev EFI (once) and re-hash. Owner: sudo for route 2 (`installer -pkg … -target /Volumes/Ryzentosh-Installer`, then the build check); confirm the BIOS order is internal first. The running daily boot (internal C′ or USB) isn't affected by the stage, so phase A needs no restart; **from here to the end of the prepare phase, any restart is F8 → USB** (§2.4) | owner + Orch. | 10 min |
-| O4 | Orchestrator checks the target volume's UUID, then starts phase A (`startosinstall`) in the daily installation; it restarts the Mac by itself after the prepare phase | Orch. | 20–40 min [I] |
-| O5 | At each restart (1–3 times [I]): the internal picker should list only "macOS Installer" (later "Ryzentosh-Test") and start it after 5 s; do nothing. If it lists or highlights anything else: arrow key (stops the timer), move to the target, Enter; no target: power off, F8 → USB, report. **Never "Macintosh HD", never Recovery, no Shift/Ctrl/Space/`=`/`+`.** Report what the picker listed and what the screen shows after it (picture or dark: rung 0b's result). Dark: wait 90 min after the last picker with no picker return, then hold power (§5) | owner | 30–90 min, mostly waiting |
+| — | Orchestrator: fetch and check the installer onto the scratch volume (done 2026-12-06: route 2 copied 18 GB onto the daily volume by Apple's path bug, removed; app assembled by route 2b); Lead builds the dev EFI (PR #25); Fable review; dry run | agents | 30–60 min, no owner |
+| O3 | Orchestrator: take the lock, record PR #18's result, record the live tree's hash; **first** write both `.contentVisibility` files and byte-check them (C′ and the USB tree ignore them), **then** stage the dev EFI (once) and re-hash. Owner: confirm the BIOS order is internal first. The running daily boot (internal C′ or USB) isn't affected by the stage, so phase A needs no restart; **from here to the end of the prepare phase, any restart is F8 → USB** (§2.4) | owner + Orch. | 10 min |
+| O4 | Orchestrator checks the target volume's UUID and the boot volume's free space (≥ 17.7 GB). Owner opens `/Volumes/Ryzentosh-Installer/Install macOS Tahoe.app`, accepts the licence, **picks "Ryzentosh"** (never "Macintosh HD"), reads the name, then Continue and the password. Orchestrator does the pre-restart check; the app restarts the Mac by itself after the prepare phase | owner + Orch. | 20–40 min [I] |
+| O5 | At each restart (1–3 times [I]): the internal picker should list only "macOS Installer" (later "Ryzentosh") and start it after 5 s; do nothing. If it lists or highlights anything else: arrow key (stops the timer), move to the target, Enter; no target: power off, F8 → USB, report. **Never "Macintosh HD", never Recovery, no Shift/Ctrl/Space/`=`/`+`.** Report what the picker listed and what the screen shows after it (picture or dark: rung 0b's result). Dark: wait 90 min after the last picker with no picker return, then hold power (§5) | owner | 30–90 min, mostly waiting |
 | O6 | Setup Assistant (if there's a picture): local account, no Apple ID, no FileVault, updates off | owner | 10 min |
-| O7 | Full power-off; power on with F8: **check that the F8 menu lists "Limine" or "UEFI OS"** (don't pick it), pick the USB (daily). Orchestrator: fstab lines, delete the scratch volume, re-read `Boot0080` (§6.A). Then one restart without F8: the internal picker must list only "Ryzentosh-Test" and start it after 5 s with no key pressed (the autostart check) | owner + Orch. | 15 min |
-| O7′ | Only if dark at O5/O6: the offline account creation (approved with the plan), then one boot of "Ryzentosh-Test" to check auto-login through the boot report | owner | 15 min |
+| O7 | Full power-off; power on with F8: **check that the F8 menu lists "Limine" or "UEFI OS"** (don't pick it), pick the USB (daily). Orchestrator: fstab lines, delete the scratch volume, re-read `Boot0080` (§6.A). Then one restart without F8: the internal picker must list only "Ryzentosh" and start it after 5 s with no key pressed (the autostart check) | owner + Orch. | 15 min |
+| O7′ | Only if dark at O5/O6: the offline account creation (approved with the plan), then one boot of "Ryzentosh" to check auto-login through the boot report | owner | 15 min |
 
 Total owner time: about 1.5 to 3 hours, mostly waiting at O4/O5. Any power-on without F8 resumes the installation by
 itself (autostart of "macOS Installer") [I]; to pause, power off and use F8 → USB.
@@ -401,15 +400,20 @@ itself (autostart of "macOS Installer") [I]; to pause, power off and use F8 → 
 - The installer isn't 25G241, or fails any of the three checks (Apple signature, TOC SHA-1 = catalog `Digest`, chunklist
   all-match): stop.
 - The target isn't volume `683623C6-…` in container `1D582BDF-…`: stop.
-- A picker that doesn't show "macOS Installer" / "Ryzentosh-Test" after phase A: stop, boot F8 → USB, read
+- A picker that doesn't show "macOS Installer" / "Ryzentosh" after phase A: stop, boot F8 → USB, read
   `/var/log/install.log` in the test container read-only.
 - An installer error screen or a restart loop: power off, F8 → USB, collect the logs, no workaround.
 - Anything that wants to write to the daily container, the ESP outside `EFI/OC*`, NVRAM, or the Linux partition: stop.
   **The one approved exception** is the two `.contentVisibility` files in the daily Preboot (next to `boot.efi` and in
   the `0CE349F0-…` folder; permanent).
-- Route 2's `installer -pkg` fails at O3 or its `postinstall` does more than §2.1 describes: don't force it, go to route 2b. Stop only if route 2b's
-  checks fail (postinstall does something else, `codesign`, or the 25G241 check).
-- `startosinstall` refuses `--volume`: stop. Never `--eraseinstall`.
+- Never route 2 (`installer -pkg -target`): its `postinstall` writes 18 GB onto the boot volume (§2.1). Stop if the route 2b
+  checks fail (`codesign --no-strict`, the payload diff, or the 25G241 check).
+- The installer app's disk list doesn't show "Ryzentosh", or the selected disk reads anything else: don't continue; quit
+  the app and report. Never "Macintosh HD", never an erase-install.
+- The boot volume has less than about 17.7 GB free: free space only by deleting caches the Orchestrator names; never
+  user files.
+- The daily goes black at idle during the window (§9): F8 → USB restart is allowed **before** the app starts preparing;
+  once it prepares, wait for its own restart.
 - One EFI stage for the dev EFI in this window. If it needs a fix, the fix is a new reviewed candidate, staged after the
   installation is finished or abandoned.
 - "Macintosh HD" shows in the internal picker (the hiding didn't work): arrow key, move off it, pick the target, report it.
@@ -435,6 +439,10 @@ itself (autostart of "macOS Installer") [I]; to pause, power off and use F8 → 
 | A daily macOS update (if ever enabled) | its restarts land on the dev EFI, where the daily entries are hidden | hold F8 → USB at each update restart |
 | Dev installation or installer writes to the daily Data volume (automount) | stray files or Spotlight indexes on the daily installation | fstab `noauto` from O7 on; installer phases and first boot not covered |
 | GPU state carried over a warm restart | dark daily boot | full power-off after a failed GPU test |
+| The daily (C′/Vermilion) goes black at idle during the window, with macOS still reporting the display online (`displaysleep` 0) [V, 2026-12-06; same symptom as 2026-12-01] | the owner can't see the installer app's disk list or the countdown | recovered by a restart via F8 → USB; do it before the app starts preparing; the agents watch over ssh |
+| Installer app needs about 17.7 GB free on the boot volume [V] | the app refuses (it did at 17.2 GB) | free caches the Orchestrator names (Go build cache, 1.3 GB, 2026-12-06) |
+| Route 2's `postinstall` path bug (`"${3}Applications"`) [V] | 18 GB copied onto the daily volume, which fills | route 2 dropped; route 2b only |
+| Wrong disk picked in the installer app | "Macintosh HD" reinstalled | owner reads the name before Continue; stop rule |
 | Root or kernel code in the dev installation writes other partitions | data loss outside the test container | code rules, no mounts of other volumes from test scripts; backups as today |
 
 ## 10. What this plan doesn't decide
@@ -450,7 +458,7 @@ internal dev EFI (PR #25), no rollback to C′, hiding kept permanently, §6.A r
 internal dev, every disk reference by UUID or offset (the GPT entries were renumbered twice), the daily container now has
 16.1 GB free, route 1 dropped, agents on the Dell (a Mac restart no longer stops them), Kernel Flags (ii) obsolete, the
 internal auto-boot as a separate proposal. **Addendum the same evening (owner via the Orchestrator):** power-on must boot
-Ryzentosh-Test by itself, without moving the shared default. Designed into the same single stage from the OpenCore 1.0.8
+Ryzentosh by itself, without moving the shared default. Designed into the same single stage from the OpenCore 1.0.8
 source: `ScanPolicy` 0x80103, `HideAuxiliary` true, `Timeout` 5 (§2.3, §3), zero-entry case and Linux via F8 recorded.
 Review of this rewrite and of PR #25 (claude-fable-5-2 / high, 2026-12-06): **"ready after small fixes"**, package unchanged
 (sha_tree `f1ca76dc…53bc53` reproduced). Applied: the hiding file is fail-open under autostart, so two copies (leaf and
@@ -458,6 +466,12 @@ Review of this rewrite and of PR #25 (claude-fable-5-2 / high, 2026-12-06): **"r
 plus a pre-restart check for the installer folder; zero-entry target named (the daily Recovery); Linux also via F8 → USB
 picker, "UEFI OS" accepted at O7; bridge draft 0007 by PARTUUID/start sector; §6.B names the replacement trees; nits
 (`RegisterBootOption`, no "Reset NVRAM" entry, Timeout-0 leftovers, arrow-key wording, daily updates need F8).
+
+**2026-12-06 window facts (Orchestrator, docs only, no review needed):** installer verified (signature, TOC SHA-1, chunklist);
+the target volume renamed "Ryzentosh"; `startosinstall` in 25G241 rejects `--volume`, so phase A is the installer app
+with the owner's disk pick and needs about 17.7 GB free on the boot volume; route 2 dropped (Apple's `"${3}Applications"`
+path bug copied 18 GB onto the daily volume), route 2b used; `codesign --no-strict` plus a payload diff; black-at-idle
+risk on the daily during the window.
 
 **Earlier passes (claude-fable-5-2 / high), all applied:** fff26a4 "not yet" (OpenCore's default was already set; `Timeout
 0` alone doesn't stop an Enter on the preselected daily entry; plus 8 should-fix, 7 nits); cac4c3d "ready after small
