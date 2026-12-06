@@ -1,8 +1,15 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-06 by the Project Lead (dev EFI, PR #25; claude-opus-5-5 / high).
+Updated: 2026-12-06 by the Project Lead (GPU rung 1C-b candidate; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-06 GPU rung 1C-b candidate (`feat/gpu-rung1C-b`, test-only, never merge, revert target d079c0c = live
+763f63cb…; Lead claude-opus-5-5 / high):** 1C-a (PASSED P1–P8, PR #27) + one `DeviceProperties/Add` entry
+`PciRoot(0x0)/Pci(0x1,0x1)/Pci(0x0,0x0)/Pci(0x0,0x0)/Pci(0x0,0x0)` → `rgpu-gate` = 01 (path checked against the bench's
+IODeviceTree: dGPU 1002:744C at pcidebug 3:0:0). config sha256 72b8f3ad…4afd = spec. Package `temp/gpu-rung1C-b` (also on
+the bench), sha_tree 7860c26a…4e54; real dry run staged sha_tree 36b9bd07…9ed6. Next: Fable short pass, "package ready".
+Staging after the WIRELESS soak (~01:00Z).
+
 **2026-12-06 dev EFI (PR #25, `feat/dev-efi`, head 7a31963):** the permanent internal `EFI/OC` for the Ryzentosh-Test dev
 installation (owner approved RB-TEST-INSTALL O1; USB = daily, internal = dev). C′ (d802e4f, = live internal tree, verified
 read-only) minus the three Vermilion kexts; `AllowSetDefault` false; `InstanceIdentifier` RZTEST (+ the Orchestrator's
