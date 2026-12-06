@@ -19,7 +19,8 @@ names partitions and containers **only by UUID or byte offset**. Every command t
 - **Where:** the **test container** (APFS container `1D582BDF-95B2-462C-9C94-DF527C9F2826`, on the partition at byte
   offset 616562688000), 276.3 GB, created from space taken off the Linux partition (Option L, done 2026-12-04). It has its
   own Preboot, Recovery and VM volumes once installed. 25G241 plus the KDK and developer tools needs about 35 GB.
-- **How:** `startosinstall --volume` from the running daily macOS (booted from the USB). The copy phase runs with the
+- **How:** `startosinstall --volume` from the running daily macOS (booted from the USB or from the internal C′ tree; both
+  load Vermilion). The copy phase runs with the
   daily picture. The installer's restarts land on the internal **dev EFI** (BIOS boot #1): the live C′ tree minus the
   three Vermilion kexts, with `AllowSetDefault` false, `InstanceIdentifier` `RZTEST` and the daily entry hidden from that
   picker, and an autostart that needs no shared default: `ScanPolicy` APFS on NVMe only, `HideAuxiliary` true, `Timeout`
@@ -36,9 +37,10 @@ names partitions and containers **only by UUID or byte offset**. Every command t
   the daily installation (§5, fallback). No Vermilion stack goes onto the dev installation.
 - **Installer:** `softwareupdate --list-full-installers` lists none, but Apple's catalog has `InstallAssistant.pkg` for
   **26.7.1 25G241** (product 142-28081, 18.38 GB) [V, §2.1]. The daily container has only 16.1 GB free, so the installer
-  goes onto the scratch volume "Ryzentosh-Installer" in the test container (route 2/2b; the Orchestrator fetches and checks
-  it).
-- **Decided (Orchestrator, technical):** route 2/2b; hide the daily entry in the dev EFI's picker, permanently; the
+  goes onto the scratch volume "Ryzentosh-Installer" in the test container (route 2). **Downloaded and checked
+  2026-12-06** [V]: Apple signature, TOC SHA-1 = catalog digest, all 1753 chunklist hashes match; the scratch volume is an
+  accepted target.
+- **Decided (Orchestrator, technical):** route 2 (accepted; 2b stays the fallback); hide the daily entry in the dev EFI's picker, permanently; the
   offline-account fallback; fstab `noauto`. **Owner:** approval (given) and the window.
 
 ## 1. Where: Option L (done)
@@ -80,7 +82,7 @@ untouched; control-plane `logs-local/bridge/0002-disk-resize/`). Omarchy reboote
 | Logs, test builds, boot reports | under 5 GB | I |
 | **Total** | **about 35 GB** | I |
 
-The installer (18.38 GB, plus an assembled app of about the same size for route 2b) lives on the scratch volume in the
+The installer (18.38 GB; route 2 hard-links it into the app, so no second copy) lives on the scratch volume in the
 test container, **never on the daily container**. The scratch volume is deleted in §6.A.
 
 ## 2. How to install without a picture during the installer phases
@@ -98,21 +100,22 @@ off). Why it hides them is open [I]. **Apple's catalog lists it** [V, 2026-12-04
 | Build | `.dist` auxinfo: VERSION **26.7.1**, BUILD **25G241** |
 | Package | `https://swcdn.apple.com/content/downloads/51/17/142-28081-A_616Q67X32N/5atqz1miz61kmrim7fwkn7yi62xuzzcc0s/InstallAssistant.pkg` |
 | Size | 18380974544 B (18.38 GB); the HEAD request's `Content-Length` matches |
-| Integrity | catalog `Digest` (SHA-1) `b9162b38ba3143231e6c308e9c6d3c439a14714e`; chunklist `InstallAssistant.pkg.integrityDataV1` (63176 B) |
+| Integrity | catalog `Digest` (SHA-1) `b9162b38ba3143231e6c308e9c6d3c439a14714e` = the SHA-1 of the xar's **compressed TOC**, not of the whole file (the file's own SHA-1 is `3ddcf86a385791c0dc7aca7c3f3f4adb2ca25f73`); the whole-file check is the chunklist `InstallAssistant.pkg.integrityDataV1` (63176 B, 1753 SHA-256 chunks covering the file) |
 | Package info (`.pkm`) | `com.apple.pkg.InstallAssistant.macOSTahoe` 25.6.241, `relocatable="true"`, bundle `./Applications/Install macOS Tahoe.app` (21.7.02), a `postinstall` script |
-| Signature | not in the catalog. After the download: `pkgutil --check-signature` must show Apple's chain, and `shasum -a 1` must equal the digest. Either fails: delete it, stop |
+| Checks after the download (all three) | (1) `pkgutil --check-signature`: "signed Apple Software", chain Software Update → Apple Software Update CA → Apple Root CA; (2) the TOC SHA-1 equals the catalog `Digest`; (3) every chunklist SHA-256 matches and the chunks cover the whole file. Any one fails: delete it, stop. **Done 2026-12-06 by the Orchestrator, 18380974544 B, all three pass [V]** |
 
 Newer builds in the catalog (25G332, 25G342, 27.x) are **not** used: macOS is pinned to 25G241.
 
 Route (route 1, `softwareupdate --fetch-full-installer`, would write to the daily `/Applications` and is out: 16.1 GB free):
 
-- **Route 2:** download the package to the scratch volume "Ryzentosh-Installer" (`DF643392-…`). Read-only check first:
-  `installer -volinfo -pkg <pkg>` must list the scratch volume as a target; then `installer -pkg <pkg> -target
-  /Volumes/Ryzentosh-Installer` puts the app at `/Volumes/Ryzentosh-Installer/Applications/Install macOS Tahoe.app` [I].
-  If the package refuses the target: don't force it, go to route 2b. **Expected refusal [I]:** the product's `.dist` has
-  `rootVolumeOnly="true"` and wants macOS ≥ 10.15 on the target; the `.pkm` payload is only 53 MB, the 18 GB arrives
-  through `postinstall`.
-- **Route 2b [I]:** `pkgutil --expand-full <pkg> /Volumes/Ryzentosh-Installer/ia-expanded`, copy the expanded app to
+- **Route 2 (accepted):** the package is on the scratch volume "Ryzentosh-Installer" (`DF643392-…`).
+  `installer -volinfo -pkg <pkg>` lists `/Volumes/Ryzentosh-Installer` as a target [V, 2026-12-06; the earlier
+  `rootVolumeOnly` refusal guess was wrong]. `installer -pkg <pkg> -target /Volumes/Ryzentosh-Installer` needs root, so it
+  runs at O3 with the owner's sudo; it puts the app at `/Volumes/Ryzentosh-Installer/Applications/Install macOS Tahoe.app`.
+  The `postinstall` (`link_shared_support.bash`, read in full by the Orchestrator [V]) only creates `<target>Applications/
+  Install macOS Tahoe.app/Contents/SharedSupport`, hard-links the `.pkg` there as `SharedSupport.dmg` (`ln -fFh`, same
+  device; otherwise it copies), then `chmod 0644`, `chown root:wheel`, `chflags norestricted`. All on the scratch volume.
+- **Route 2b (fallback only, if route 2 fails at O3) [I]:** `pkgutil --expand-full <pkg> /Volumes/Ryzentosh-Installer/ia-expanded`, copy the expanded app to
   `/Volumes/Ryzentosh-Installer/Install macOS Tahoe.app`, read the expanded `Scripts/postinstall.sh` and do **exactly**
   what it does to put the 18 GB in place (probably the `.pkg` itself as `Contents/SharedSupport/SharedSupport.dmg`, by link
   or copy [I]). If the script does anything else (other paths, other volumes, network): stop. Check: `codesign --verify
@@ -170,7 +173,7 @@ which OpenCore draws through GOP before any kernel runs, so it has a picture [I:
 
 | Phase | Runs in | Picture | Input needed |
 |---|---|---|---|
-| A. Prepare (`startosinstall`) | the running daily installation, booted from the USB (as it is now) | the daily Vermilion desktop [V] | none (command line, over ssh) |
+| A. Prepare (`startosinstall`) | the running daily installation, booted from the USB or from internal C′ (2026-12-06 15:39: internal C′) | the daily Vermilion desktop [V] | none (command line, over ssh) |
 | B. Installer phases (1–3 restarts) | macOS installer environment from the test container's Preboot, via the dev EFI | **IONDRV/GOP if rung 0b holds [I]**, otherwise dark | at each restart: check that the picker highlights **"macOS Installer"** / **"Ryzentosh-Test"** and let it start after 5 s; otherwise none [I: the phases are unattended] |
 | C. First boot, Setup Assistant | Ryzentosh-Test via the dev EFI | same as B | account creation (§5) |
 
@@ -382,8 +385,8 @@ It **can't** change the USB tree, the daily installation's auxiliary KC, approva
 | O0 | ~~Reboot Omarchy after the resize~~: done 2026-12-04 | owner | — |
 | O1 | ~~Approval~~: given 2026-12-06 ~19:40, with the permanent layout | owner | — |
 | O2 | Orchestrator reads `BootOrder`/`Boot0080` (passed 2026-12-06 19:38) | Orch. | 1 min |
-| — | Orchestrator: fetch and check the installer onto the scratch volume (route 2/2b); Lead builds the dev EFI (PR #25); Fable review; dry run | agents | 30–60 min, no owner |
-| O3 | Orchestrator: take the lock, record PR #18's result, record the live tree's hash; **first** write both `.contentVisibility` files and byte-check them (C′ and the USB tree ignore them), **then** stage the dev EFI (once) and re-hash. Owner: confirm the BIOS order is internal first; the Mac stays booted from the USB (daily). **From here to the end of the prepare phase: no restart without F8** (§2.4) | owner + Orch. | 10 min |
+| — | Orchestrator: fetch and check the installer onto the scratch volume (done 2026-12-06, route 2 accepted); Lead builds the dev EFI (PR #25); Fable review; dry run | agents | 30–60 min, no owner |
+| O3 | Orchestrator: take the lock, record PR #18's result, record the live tree's hash; **first** write both `.contentVisibility` files and byte-check them (C′ and the USB tree ignore them), **then** stage the dev EFI (once) and re-hash. Owner: sudo for route 2 (`installer -pkg … -target /Volumes/Ryzentosh-Installer`, then the build check); confirm the BIOS order is internal first. The running daily boot (internal C′ or USB) isn't affected by the stage, so phase A needs no restart; **from here to the end of the prepare phase, any restart is F8 → USB** (§2.4) | owner + Orch. | 10 min |
 | O4 | Orchestrator checks the target volume's UUID, then starts phase A (`startosinstall`) in the daily installation; it restarts the Mac by itself after the prepare phase | Orch. | 20–40 min [I] |
 | O5 | At each restart (1–3 times [I]): the internal picker should list only "macOS Installer" (later "Ryzentosh-Test") and start it after 5 s; do nothing. If it lists or highlights anything else: arrow key (stops the timer), move to the target, Enter; no target: power off, F8 → USB, report. **Never "Macintosh HD", never Recovery, no Shift/Ctrl/Space/`=`/`+`.** Report what the picker listed and what the screen shows after it (picture or dark: rung 0b's result). Dark: wait 90 min after the last picker with no picker return, then hold power (§5) | owner | 30–90 min, mostly waiting |
 | O6 | Setup Assistant (if there's a picture): local account, no Apple ID, no FileVault, updates off | owner | 10 min |
@@ -395,7 +398,8 @@ itself (autostart of "macOS Installer") [I]; to pause, power off and use F8 → 
 
 ## 8. Stop rules
 
-- The installer isn't 25G241, or fails the signature/SHA-1 check: stop.
+- The installer isn't 25G241, or fails any of the three checks (Apple signature, TOC SHA-1 = catalog `Digest`, chunklist
+  all-match): stop.
 - The target isn't volume `683623C6-…` in container `1D582BDF-…`: stop.
 - A picker that doesn't show "macOS Installer" / "Ryzentosh-Test" after phase A: stop, boot F8 → USB, read
   `/var/log/install.log` in the test container read-only.
@@ -403,7 +407,7 @@ itself (autostart of "macOS Installer") [I]; to pause, power off and use F8 → 
 - Anything that wants to write to the daily container, the ESP outside `EFI/OC*`, NVRAM, or the Linux partition: stop.
   **The one approved exception** is the two `.contentVisibility` files in the daily Preboot (next to `boot.efi` and in
   the `0CE349F0-…` folder; permanent).
-- The installer package refuses the scratch volume as a target: don't force it, go to route 2b. Stop only if route 2b's
+- Route 2's `installer -pkg` fails at O3 or its `postinstall` does more than §2.1 describes: don't force it, go to route 2b. Stop only if route 2b's
   checks fail (postinstall does something else, `codesign`, or the 25G241 check).
 - `startosinstall` refuses `--volume`: stop. Never `--eraseinstall`.
 - One EFI stage for the dev EFI in this window. If it needs a fix, the fix is a new reviewed candidate, staged after the
@@ -421,7 +425,7 @@ itself (autostart of "macOS Installer") [I]; to pause, power off and use F8 → 
 
 | Risk | Effect | Mitigation |
 |---|---|---|
-| The 25G241 package disappears from the catalog, or fails the signature/SHA-1 check | no installation | listed (product 142-28081); a different build is never used (pin) |
+| The 25G241 package fails a check | no installation | downloaded and passed all three checks 2026-12-06; a different build is never used (pin) |
 | IONDRV gives no picture (rung 0b fails) | blind Setup Assistant | offline account (§5); still evidence for ADR-0001 |
 | The dev EFI autostarts the daily installation | daily boots without the squat: IONDRV, WindowServer stores settings, `phxboot` runs without VermilionBoot (Decision 6) | daily entry hidden and never registered (§2.3, §3 [V]); two hiding files, byte-checked, written before the stage; O5/O7 check what the picker lists; if it happens: power off, F8 → USB, report it |
 | Zero entries in the dev EFI (test container has nothing bootable) | fallback lists auxiliary entries and starts a Recovery after 5 s | only in the O3-to-prepare gap, after a failed install or after §6.B: no restart without F8 in the gap; stop rule; §6.B stages another tree first (§3) |
