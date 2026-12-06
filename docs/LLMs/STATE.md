@@ -1,8 +1,16 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-11-27 by the Project Lead for #4, #9 and #12 (claude-opus-5-5 / high).
+Updated: 2026-12-06 by the Project Lead (dev EFI, PR #25; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-06 dev EFI (PR #25, `feat/dev-efi`, head 7a31963):** the permanent internal `EFI/OC` for the Ryzentosh-Test dev
+installation (owner approved RB-TEST-INSTALL O1; USB = daily, internal = dev). C′ (d802e4f, = live internal tree, verified
+read-only) minus the three Vermilion kexts; `AllowSetDefault` false; `InstanceIdentifier` RZTEST (+ the Orchestrator's
+`RZTEST:Disabled` file next to the daily boot.efi); autostart without the shared default: `ScanPolicy` 0x80103,
+`HideAuxiliary` true, `Timeout` 5 (OpenCore 1.0.8 source checked, RB §3). Package `temp/dev-efi`, sha_tree
+`f1ca76dc…53bc53`. Not staged; the Orchestrator stages it once with the lock. Supersedes #18 as the internal tree. Review:
+claude-fable-5-2 / high with PR #22.
+
 E-WiFi2 (#12): MtkWireless 1.1.1 → 1.1.3 (Wi-Fi + BT). Branch `feat/12-mtkwireless-1.1.3`. Binaries only; `config.plist`
 is unchanged. Hardware test passed; the soak is running.
 
