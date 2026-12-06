@@ -139,7 +139,7 @@ the lock (`tools/efi-stage`, dry run first). **Base:** the live internal tree, C
 2026-12-06: the live binaries equal the C′ package file for file (apart from the libsbc license that FAT fsck renamed to
 `FSCK0000.000`, same bytes); the live `config.plist` differs from d802e4f only by the injected kernel patches and the
 identity; live boot-args = C′'s. **Package:** `temp/dev-efi/EFI/OC` (Mac checkout of Ryzentosh-EFI), 34 files, efi-stage
-`sha_tree` hash `7a4bb860…44807` (exact value and method in PR #25). One stage; `EFI/OC.prev` then holds C′ as a plain
+`sha_tree` hash `f1ca76dc…53bc53` (exact value and method in PR #25; it changes if a review fix changes the package). One stage; `EFI/OC.prev` then holds C′ as a plain
 fallback (the copy in `backups-local/efi/<ts>/OC` too). PR #18 is superseded as the internal tree once this is staged.
 
 | Change vs C′ | Why |
