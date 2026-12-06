@@ -8,7 +8,9 @@ high):** dev EFI d079c0c + RyzentoshGPU.kext (Ryzentosh-GPU 60595c0, built on th
 ` -rgpuidentify`. config sha256 fd27d725…6a33 = the GPU Lead's spec. Package `temp/gpu-rung1B` (sha_tree 80e0c467…742ee).
 efi-stage dry run on the bench (throwaway root): only the kext dir + config (Kernel/Add 13→14, boot-args); ocvalidate E3
 only. The bench lacks `.private/smbios.json`, `repositories/AMD_Vanilla` and `tools/bin/ocvalidate` for a real stage.
-Not staged; the Orchestrator stages under the lock. Next: Fable pass, "package ready".
+PR #26 (draft, never merge). Fable short pass "ready after small fixes" (PR-body gates), applied; "package ready" sent with
+dry-run tree hash 9512cfd0…8d794. Not staged; the Orchestrator stages under the lock after its gates (provisioning, live =
+763f63cb…, vermilion/ flags check). Next: revert to d079c0c after T-0012. Blockers: none for the Lead.
 
 **2026-12-06 dev EFI (PR #25, `feat/dev-efi`, head 7a31963):** the permanent internal `EFI/OC` for the Ryzentosh-Test dev
 installation (owner approved RB-TEST-INSTALL O1; USB = daily, internal = dev). C′ (d802e4f, = live internal tree, verified
