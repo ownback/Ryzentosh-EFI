@@ -3,10 +3,19 @@
 Updated: 2026-12-06 by the Project Lead (test install, PR #22/#25; claude-opus-5-5 / high).
 
 ## Phase
-**2026-12-06 test install approved (O1), window now; permanent layout:** RB-TEST-INSTALL rewritten on PR #22 (internal =
-dev EFI PR #25 with autostart of the test container's entry, USB = daily via F8, Linux via F8 → Limine; no rollback to C′;
-the RZTEST hiding stays; §6.A = scratch volume only; disk refs by UUID/offset only). Fable "ready after small fixes", all applied
-(two hiding files written before the stage, pre-restart check, bridge 0007 by PARTUUID); "package ready" sent. Nothing staged by the Lead.
+**2026-12-06 test install in progress (window now; Lead: claude-opus-5-5 / high):**
+- Done (Lead): RB-TEST-INSTALL rewritten on PR #22 (head 83cf6ed) for the permanent layout. Internal = dev EFI PR #25 (head
+  d079c0c, sha_tree f1ca76dc…53bc53), which autostarts the test container's entry via ScanPolicy 0x80103 + HideAuxiliary
+  + Timeout 5, checked against the OpenCore 1.0.8 source. USB = daily via F8; Linux via F8 → Limine. No rollback to C′.
+  Two RZTEST:Disabled hiding files. Disk refs by UUID/offset only. Fable "ready after small fixes", all applied. "package
+  ready" sent.
+- Window facts folded in: target volume renamed "Ryzentosh"; phase A = installer app with the owner's disk pick (25G241's
+  startosinstall rejects --volume; needs ~17.7 GB free on the boot volume); route 2 dropped (Apple's postinstall path bug),
+  route 2b used; codesign --no-strict + payload diff; black-at-idle risk on the daily.
+- In flight (Orchestrator, holds the EFI lock): the dev EFI is staged (20:1x, both hiding files written first); installer
+  phases A/B with the owner.
+- Next (Lead): fold any further window facts into PR #22. After the install: the O7 checks (autostart, F8 Limine), then
+  merge PR #22/#25 on the owner's say. PR #18 is superseded (comment posted, still open). Blockers: none.
 
 **2026-12-04 test-install plan (GPU ADR-0001 Q6):** draft PR #22 (`docs/test-install-plan`), `docs/runbooks/RB-TEST-INSTALL.md` + bridge draft 0007 (not synced). Fable: "not yet" (fff26a4) → "ready after small fixes" (cac4c3d) → delta "ready after small fixes" (ff2e8e6) → final "ready for the owner" (cafd5c7); its two wording fixes applied. Installer: Apple catalog product 142-28081 = 25G241, 18.38 GB [V]. AllowSetDefault for daily/USB split out to #23. Waiting for the owner's window and approval. Nothing installed or staged. Lead: claude-opus-5-5 / high. E-WiFi3 parked.
 
