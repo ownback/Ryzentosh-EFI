@@ -1,8 +1,15 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-06 by the Project Lead (dev EFI, PR #25; claude-opus-5-5 / high).
+Updated: 2026-12-06 by the Project Lead (GPU rung 1C-a candidate; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-06 GPU rung 1C-a candidate (`feat/gpu-rung1C-a`, test-only, revert target d079c0c = live 763f63cb…; Lead
+claude-opus-5-5 / high):** same as 1B (config sha256 fd27d725…6a33, byte-identical) with the kext swapped to the
+Ryzentosh-GPU 0b2d987 build (binary eca46be8…, Info.plist ef66e9fb…). Package `temp/gpu-rung1C-a`, sha_tree
+2f3af99e…23f1cf, also on the bench under Ryzentosh-EFI/temp. PR #27 (draft, never merge). Real efi-stage dry run on the bench
+(23:34): live 763f63cb…, diff = kext dir + config, staged sha_tree 53fa84fc…a6d0. Fable short pass "ready after small
+fixes" (docs), applied; "package ready" sent. Staging by the Orchestrator not before ~00:25Z (WIRELESS soak).
+
 **2026-12-06 dev EFI (PR #25, `feat/dev-efi`, head 7a31963):** the permanent internal `EFI/OC` for the Ryzentosh-Test dev
 installation (owner approved RB-TEST-INSTALL O1; USB = daily, internal = dev). C′ (d802e4f, = live internal tree, verified
 read-only) minus the three Vermilion kexts; `AllowSetDefault` false; `InstanceIdentifier` RZTEST (+ the Orchestrator's
