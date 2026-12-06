@@ -539,60 +539,6 @@
 				<key>Arch</key>
 				<string>x86_64</string>
 				<key>BundlePath</key>
-				<string>VermilionBoot.kext</string>
-				<key>Comment</key>
-				<string>Vermilion boot kext (build/VermilionBoot.kext)</string>
-				<key>Enabled</key>
-				<true/>
-				<key>ExecutablePath</key>
-				<string>Contents/MacOS/VermilionBoot</string>
-				<key>MaxKernel</key>
-				<string></string>
-				<key>MinKernel</key>
-				<string>25.0.0</string>
-				<key>PlistPath</key>
-				<string>Contents/Info.plist</string>
-			</dict>
-			<dict>
-				<key>Arch</key>
-				<string>x86_64</string>
-				<key>BundlePath</key>
-				<string>VermilionTrust.kext</string>
-				<key>Comment</key>
-				<string>AMFI library validation on, only Vermilion's own cdhashes let through (build/VermilionTrust.kext, scripts/build/trust.sh); needs Lilu</string>
-				<key>Enabled</key>
-				<true/>
-				<key>ExecutablePath</key>
-				<string>Contents/MacOS/VermilionTrust</string>
-				<key>MaxKernel</key>
-				<string>25.99.99</string>
-				<key>MinKernel</key>
-				<string>25.0.0</string>
-				<key>PlistPath</key>
-				<string>Contents/Info.plist</string>
-			</dict>
-			<dict>
-				<key>Arch</key>
-				<string>x86_64</string>
-				<key>BundlePath</key>
-				<string>VermilionAudio.kext</string>
-				<key>Comment</key>
-				<string>lets AppleGFXHDA accept the RX 7900's audio function 1002:ab30 (build/VermilionAudio.kext, scripts/build/audio.sh); needs Lilu; inert until the daemon adds the ab30 personality</string>
-				<key>Enabled</key>
-				<true/>
-				<key>ExecutablePath</key>
-				<string>Contents/MacOS/VermilionAudio</string>
-				<key>MaxKernel</key>
-				<string>25.99.99</string>
-				<key>MinKernel</key>
-				<string>25.0.0</string>
-				<key>PlistPath</key>
-				<string>Contents/Info.plist</string>
-			</dict>
-			<dict>
-				<key>Arch</key>
-				<string>x86_64</string>
-				<key>BundlePath</key>
 				<string>RyzentoshSSE.kext</string>
 				<key>Comment</key>
 				<string>publishes an AppleSSE service that answers 'not supported', as on a Mac without a T2, so passd stops retrying (ownback/ryzentosh-sse, scripts/build.sh; copy build/RyzentoshSSE.kext into VERMILION_KEXT_DIR until its v0.1.0 release is a pinned download)</string>
@@ -742,7 +688,7 @@
 			<key>HideAuxiliary</key>
 			<false/>
 			<key>InstanceIdentifier</key>
-			<string></string>
+			<string>RZTEST</string>
 			<key>LauncherOption</key>
 			<string>Disabled</string>
 			<key>LauncherPath</key>
@@ -762,7 +708,7 @@
 			<key>TakeoffDelay</key>
 			<integer>0</integer>
 			<key>Timeout</key>
-			<integer>10</integer>
+			<integer>0</integer>
 		</dict>
 		<key>Debug</key>
 		<dict>
@@ -788,7 +734,7 @@
 		<key>Security</key>
 		<dict>
 			<key>AllowSetDefault</key>
-			<true/>
+			<false/>
 			<key>ApECID</key>
 			<integer>0</integer>
 			<key>AuthRestart</key>
