@@ -86,7 +86,7 @@ mark "read logs"
 /usr/bin/log show --last boot --style json --predicate 'senderImagePath ENDSWITH "libAppleSSE.dylib"' > libapplesse.json 2> libapplesse.err
 /usr/bin/log show --last boot --style json --predicate 'process == "launchd" AND eventMessage CONTAINS "Successfully spawned" AND (eventMessage CONTAINS "passd" OR eventMessage CONTAINS "nfcd" OR eventMessage CONTAINS "seld" OR eventMessage CONTAINS "seserviced" OR eventMessage CONTAINS "com.apple.Dock")' > spawns.json 2> spawns.err
 /usr/bin/log show --last boot --style json --predicate 'process == "nfcd" AND eventMessage CONTAINS "Nfcd started"' > nfcd-started.json 2> nfcd-started.err
-/usr/bin/log show --last boot --style compact --predicate '(process == "WindowServer" OR process == "runningboardd" OR process == "spindump") AND (eventMessage CONTAINS[c] "not responding" OR eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "hang")' > hangs.txt 2> hangs.err
+/usr/bin/log show --last boot --style compact --predicate '(process == "WindowServer" OR process == "runningboardd" OR process == "spindump") AND (eventMessage CONTAINS[c] "not responding" OR eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "hang detected" OR eventMessage CONTAINS[c] " is hung")' > hangs.txt 2> hangs.err
 launchctl print "gui/$(id -u)/com.apple.passd" > passd-after.txt 2>&1
 launchctl print system/com.apple.nfcd > nfcd-after.txt 2>&1
 launchctl print system/com.apple.seld > seld-after.txt 2>&1
