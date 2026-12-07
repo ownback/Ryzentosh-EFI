@@ -1,8 +1,16 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-07 ~19:35Z by the Project Lead (release 0.1, post-soak; claude-opus-5-5 / high).
+Updated: 2026-12-07 ~19:55Z by the Project Lead (release 0.1, RC passed; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-07 ~19:55Z RC PASSED; release EFI ready to merge. Lock released; the bench is the dev install on postrc
+(425f0c29, boot 18:47:48Z, csr 030a0000, policy %00, all checks fine).** Soak 12h27 on rc (29 samples clean); reltest:
+rc-rel-nowifi cold boot + Recovery under SB, fetch-wireless rebuilt rc-rel byte for byte, staged 5368108a, booted fine.
+Untested: BOOTx64 stick boot, efibootmgr, HFS+ installer (in the limitations). Results in release/README §5 + CHANGELOG +
+the #37 comment. Merge plan sent to the Orchestrator: only #37 (squash into main; it contains #25/#29/#31–#36 and folds
+#30 and #19), efi_commit = the squash commit, its tree = release/0.1-rc's head tree. Then close #30/#19 (folded) and
+#29, #31–#36 (KEPT, superseded by #37); #25 (dev EFI) also lands through #37; #27/#28 (GPU, parked) and #22 stay open.
+
 **2026-12-07 ~19:35Z SOAK DONE, ended early by the owner at T+12h27 (18:28Z), every sample clean (boottime constant, no
 reports/panics, WindowServer pid constant, Wi-Fi/BT/usbmap/CPU ok). Post-soak session running; the Orchestrator holds the
 lock.** It staged `temp/rc-rel-nowifi` (rc-rel minus both MtkWireless kexts; live 39e89156, OC.prev rc-a df00102e) for
