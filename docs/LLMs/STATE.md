@@ -11,7 +11,7 @@ AppleMCEReporterDisabler. BINARIES 26 lines, KEXTS row 8a. Package `temp/cpu-a` 
 sha_tree 43d1986e…. Real dry run 03:14 (lock taken with #34 and released, ESP mounted and unmounted): ocvalidate OK,
 patches identical, diff +4/−3/~config, staged sha_tree 90a53a8b… (dir `20261207-031442-2122`). plistlib live vs staged:
 only those Kernel/Add entries changed; identity etc. identical; MacPro7,1. No accept-issues needed. Fable short pass
-running. Next: Fable → report package, candidate/staged sha_tree and plistlib summary to the Orchestrator. The CPU Lead
+"ready" (docs fixes applied; asks the Orchestrator to also check AppleACPICPU on all 24 CPU nodes). Next: report package, candidate/staged sha_tree and plistlib summary to the Orchestrator. The CPU Lead
 sends the P1–P8 script to the Orchestrator. Release zip must carry RyzentoshCPU's LICENSE/NOTICE + Lilu/VirtualSMC licences.
 
 **2026-12-07 release 0.1.0-alpha (control plane `docs/LLMs/RELEASE-0.1.md`, 3f009e8):** the EFI Lead owns the release EFI.
@@ -45,11 +45,7 @@ Closed #16/#21 (Orchestrator).
 Electron app fine. **This GPU-neutral setup can't sleep:** `.Display_boot` (IONDRV, firmware framebuffer) is a system sleep
 preventer on every boot, so every 0.1 sleep/wake check is N/A, not FAIL (nvme-check P5 does that now, tested on the bench).
 Next: USB and CPU, both built on the hygiene tree.
-**CPU candidate prep (`feat/cpu-v0.1`, on #33, WIP, no PR yet):** the CPU Lead's Kernel/Add spec applied: RyzentoshCPU.kext
-+ its PlugIn RyzentoshCPUMCEBlock.kext (MinKernel 25.0.0, MaxKernel 25.99.99) in SMCProcessorAMD's slot (after Lilu and
-VirtualSMC); SMCProcessorAMD and AppleMCEReporterDisabler out (BINARIES lines removed; RyzentoshCPU lines added when the
-v0.1.0-rc1 tag + zip sha arrive; bench `make package` at the tag). Rebased onto USB/#31/#33 as they pass. Exit test:
-Ryzentosh-CPU ADR-0001 §8 P1–P8. E-1 hang query fixed (matched "change").
+(The WIP CPU prep note is superseded by the #34 paragraph at the top.) E-1 hang query fixed (matched "change").
 
 **Release skeleton (`release/0.1-skeleton`, worktree `../release-0.1`):** `release/README.md` (release config vs bench
 overlay, licence blockers HfsPlus.efi / AMFIPass / USBToolBox, manifest, open decisions E3/SIP/debug) and
