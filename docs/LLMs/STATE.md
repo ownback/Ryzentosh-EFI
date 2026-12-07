@@ -12,6 +12,19 @@ line each; the Orchestrator runs the bench and the lock.
 (`Kernel/Add` 13 → 12, its two pinned binaries out; nothing else). config sha256 d95984d2…b324; package `temp/e1-sse`
 (also on the bench), 32 files, sha_tree e43d69bb…0224; real dry run: `- RyzentoshSSE ×2`, `~ config.plist`, E3 only,
 staged sha_tree cdbb9206…f8c6. Evidence + checker: `tests/release/e1/` (PLATFORM#4 test plan, P1–P5 + verdict).
+PR #29 (draft). Fable "ready after small fixes" (scripts only; applied). Bench format check found `/usr/bin/log` logging
+its own predicate (false ABORT in any unscoped `eventMessage CONTAINS` query; fixed here, PLATFORM Lead told). Baseline
+run on d079c0c is a staging precondition. Reported to the Orchestrator.
+
+**Release skeleton (`release/0.1-skeleton`, worktree `../release-0.1`):** `release/README.md` (release config vs bench
+overlay, licence blockers HfsPlus.efi / AMFIPass / USBToolBox, manifest, open decisions E3/SIP/debug) and
+`release/prepare-config.py` (user-run AMD_Vanilla + identity inject; tested on the bench = efi-stage's output).
+**Stale PRs closed 2026-12-07:** #10, #20 (rejected Wi-Fi candidates), #18 (superseded by #25), #24, #26 (GPU records,
+results commented). Left open: #16, #21 (E-WiFi3 alternatives, no result recorded: Orchestrator to confirm), #19
+(ACPI provenance, fold into RC), #22 (runbook), #25 (base of #29), #27/#28 (GPU records; #28 runs tonight).
+**Next:** NVMe built-in path confirmed on the bench (`PciRoot(0x0)/Pci(0x1,0x2)/Pci(0x0,0x0)` = 1987:5026 at 4:0:0);
+`pci=0x8000000` justified (10-bit tags on GPP7 silence MT7922 + I225-V; AMD_Vanilla's patch alone didn't hold on
+26.7.1); AMFIPass must go with `ipc_control_port_options=0` (closed licence). USB waits for PLATFORM v0.1.0-rc1.
 
 **2026-12-06 dev EFI (PR #25, `feat/dev-efi`, head 7a31963):** the permanent internal `EFI/OC` for the Ryzentosh-Test dev
 installation (owner approved RB-TEST-INSTALL O1; USB = daily, internal = dev). C′ (d802e4f, = live internal tree, verified
