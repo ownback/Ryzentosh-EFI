@@ -66,11 +66,34 @@ ocvalidate: only E3. Negative tests: second run, missing identity, wrong model a
 - Privacy check before upload: no serial, MLB, UUID, ROM/MAC, home path or personal name in any file of the zip
   (`PlatformInfo` must still hold placeholders; `prev-lang:kbd` gone).
 
-## 5. Open decisions (not taken here)
-- `Booter/Quirks/ResizeAppleGpuBars` (E3): today `10` (1 GB, set for the GPU work; ocvalidate's "unstable with sleep-wake").
-  OpenCore documents `0` as the only supported value and `-1` as off. For a GPU-neutral release `0` is the documented
-  choice; it changes the dGPU BAR the firmware framebuffer lives in, so it needs a candidate boot (display + sleep/wake).
-- SIP (`csr-active-config` 030a0000) and `SecureBootModel` Disabled were set for the Vermilion/AMFIPass stack. Whether
-  0.1 ships with SIP enabled is an owner decision (rule: no SIP/AMFI change without one).
-- `debug=0x100` removal loses the on-screen panic (EFI#6: panic-log persistence under `DisableVariableWrite` is
-  unproven). The release notes must say how to collect a panic.
+## 5. Bench order after the decisions of 2026-12-07 (Orchestrator; split per Fable)
+USB → NVMe built-in (#31, debug args kept) → hygiene (#33: ResizeAppleGpuBars 0, AMFIPass out, OpenHfsPlus in,
+`ipc_control_port_options`/`phxdebug` out) → RyzentoshCPU → **SIP + Secure Boot (3c, planned below)** → boot-args
+(#32: `-v keepsyms=1 debug=0x100` out, last, so every earlier panic stays on screen) → RC.
+
+### 3c plan: SIP enabled and `SecureBootModel` Default (needs AMFIPass gone, so after #33)
+- **Change:** `NVRAM/Add/7C436110-…/csr-active-config` 030a0000 → **00000000**; `Misc/Security/SecureBootModel`
+  Disabled → **Default** (= `j160` for MacPro7,1; medium security, no `ApECID`). Nothing else. `csr-active-config` is
+  in `NVRAM/Delete`, so OpenCore's value applies at every boot.
+- **What can break, and the check for it** (OpenCore `Docs/Configuration.tex`, SecureBootModel caveats):
+  1. *Kernel extension linking differs under Apple Secure Boot* ("the list of cached kernel extensions may be different").
+     Every injected kext must still load: `kmutil showloaded` set = the hygiene candidate's set (Lilu, VirtualSMC,
+     NVMeFix, RestrictEvents, MtkWirelessWifi/BT, BlueToolFixup, RyzentoshPlatform, RyzentoshCPU, …). MtkWirelessWifi
+     links against IO80211Family: Wi-Fi association is the key check, then BT (BlueToolFixup patches bluetoothd from
+     user space, which SIP must allow).
+  2. *Outdated `.im4m` manifests on Preboot* ("OCB: Apple Secure Boot prohibits this boot entry, enforcing!"). Check
+     before staging (read-only): `boot.efi.j160.im4m` present in the dev install's Preboot volume, in the
+     `<UUID>` folder's CoreServices directory. If missing, the boot fails before macOS: the OpenCore log shows the
+     line; recovery is F8 → USB known-good, then the rollback.
+  3. *No HFS+ install targets with Secure Boot*: document for users (APFS only), no test needed.
+- **Exit checks:** `csrutil status` = enabled; `nvram 94B73556-2197-4702-82A8-3E1337DAFBFB:AppleSecureBootPolicy`
+  reported (OpenCore sets it when the model is active; confirm the exact name on the hygiene boot first); the kext
+  set above; Wi-Fi, BT, Ethernet, USB audio; one sleep/wake; no new crash reports; one kernel banner.
+- **Abort:** the boot stops at the picker or in boot.efi (Secure Boot refusal), a panic, or a kext from the set missing.
+
+## 6. Open decisions
+- **Decided 2026-12-07 (Orchestrator):** `ResizeAppleGpuBars` 0 (#33); AMFIPass out and OpenHfsPlus in (#33); SIP
+  enabled + `SecureBootModel` Default if the kext set allows (3c); `debug=0x100` goes (#32), with EFI#6 as a known
+  limitation: under `DisableVariableWrite` OpenRuntime refuses non-volatile writes (`UefiRuntimeServices.c:673`), so
+  a panic leaves no NVRAM log. The release notes must say how to collect one (a test boot with `debug=0x100 keepsyms=1`).
+- Still open: whether the release ships `DisableVariableWrite` true (needed on this board?): evidence first.
