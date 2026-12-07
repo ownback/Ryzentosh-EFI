@@ -1,8 +1,18 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-06 by the Project Lead (dev EFI, PR #25; claude-opus-5-5 / high).
+Updated: 2026-12-07 by the Project Lead (release 0.1, E-1 candidate; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-07 release 0.1.0-alpha (control plane `docs/LLMs/RELEASE-0.1.md`, 3f009e8):** the EFI Lead owns the release EFI.
+Bench order: 1C-b (GPU, then parked) → E-1 → USB → NVMe + boot-args → RyzentoshCPU v0.1 → RC (24 h soak). One draft
+PR per candidate, never merged; each builds on d079c0c or the previous passed candidate; dry run + Fable + accept-issues
+line each; the Orchestrator runs the bench and the lock.
+
+**E-1 candidate (`feat/e1-sse-removal`, revert target d079c0c = live 763f63cb…):** dev EFI minus RyzentoshSSE
+(`Kernel/Add` 13 → 12, its two pinned binaries out; nothing else). config sha256 d95984d2…b324; package `temp/e1-sse`
+(also on the bench), 32 files, sha_tree e43d69bb…0224; real dry run: `- RyzentoshSSE ×2`, `~ config.plist`, E3 only,
+staged sha_tree cdbb9206…f8c6. Evidence + checker: `tests/release/e1/` (PLATFORM#4 test plan, P1–P5 + verdict).
+
 **2026-12-06 dev EFI (PR #25, `feat/dev-efi`, head 7a31963):** the permanent internal `EFI/OC` for the Ryzentosh-Test dev
 installation (owner approved RB-TEST-INSTALL O1; USB = daily, internal = dev). C′ (d802e4f, = live internal tree, verified
 read-only) minus the three Vermilion kexts; `AllowSetDefault` false; `InstanceIdentifier` RZTEST (+ the Orchestrator's

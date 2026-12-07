@@ -535,24 +535,6 @@
 				<key>PlistPath</key>
 				<string>Contents/Info.plist</string>
 			</dict>
-			<dict>
-				<key>Arch</key>
-				<string>x86_64</string>
-				<key>BundlePath</key>
-				<string>RyzentoshSSE.kext</string>
-				<key>Comment</key>
-				<string>publishes an AppleSSE service that answers 'not supported', as on a Mac without a T2, so passd stops retrying (ownback/ryzentosh-sse, scripts/build.sh; copy build/RyzentoshSSE.kext into VERMILION_KEXT_DIR until its v0.1.0 release is a pinned download)</string>
-				<key>Enabled</key>
-				<true/>
-				<key>ExecutablePath</key>
-				<string>Contents/MacOS/RyzentoshSSE</string>
-				<key>MaxKernel</key>
-				<string></string>
-				<key>MinKernel</key>
-				<string>20.0.0</string>
-				<key>PlistPath</key>
-				<string>Contents/Info.plist</string>
-			</dict>
 		</array>
 		<key>Block</key>
 		<array/>
