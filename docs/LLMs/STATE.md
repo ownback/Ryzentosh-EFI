@@ -17,7 +17,11 @@ its own predicate (false ABORT in any unscoped `eventMessage CONTAINS` query; fi
 run on d079c0c is a staging precondition. Reported to the Orchestrator.
 
 **E-1 staged by the Orchestrator 2026-12-07 ~01:08Z** (baseline on d079c0c PASS; live cdbb9206 = dry run; OC.prev =
-763f63cb); verdicts (mine + PLATFORM's) pending. GPU 1C-b deferred (GPU parked), #28 stays as the record.
+763f63cb). **Result: KEPT as the new dev baseline (cdbb9206)**: e1-check PASS WITH COST (passd one 30 s burst,
+60 lines/29.6 s; cold PassKit 20.7 s, warm 0.002 s, `false` as before; no crashes), PLATFORM e1-sse.sh INCONCLUSIVE
+(no human at the screen). Human UI check moved to the RC soak checklist (#30). Result posted on #29; PLATFORM Lead
+asked to post on PLATFORM#4. OC.prev 763f63cb stays the rollback target until the next stage. GPU 1C-b deferred
+(GPU parked), #28 stays as the record. Next EFI stage: USB (when PLATFORM rc1 is tagged) or #31; dry runs then.
 **Step order after the Orchestrator's decisions + Fable (two candidates, panics visible):** USB → #31 NVMe built-in
 (`feat/nvme-builtin`, config e046ea85…, checker fixed 23743ab) → #33 hygiene (`feat/release-hygiene`:
 ResizeAppleGpuBars 0, AMFIPass out, OpenHfsPlus in (OpenCorePkg 1.0.8 zip, ebc5d139…), `ipc_control_port_options` +
