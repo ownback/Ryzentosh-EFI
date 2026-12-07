@@ -1,8 +1,15 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-07 ~19:55Z by the Project Lead (release 0.1, RC passed; claude-opus-5-5 / high).
+Updated: 2026-12-07 ~20:10Z by the Project Lead (release 0.1 EFI merged; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-07 ~20:10Z RELEASE EFI 0.1.0-alpha MERGED: #37 squash `cacd04d` on main** (tree 7d282c60…, EFI/OC/config.plist
+= the release config, sha256 2a03d962…; Orchestrator verified). `inputs.efi_commit` = cacd04d. Closed with comments,
+branches kept: #29, #31–#36 (KEPT, superseded by #37), #30 and #19 (folded into #37), #25 (superseded; the dev install is
+`overlay.py apply postrc`). Open: #27, #28 (GPU rungs, parked; GPU Lead's call), #22 (test-install runbook). The bench
+is the dev install on postrc (staged 425f0c29). Owner: publish OK given; CPU work next, then GPU. Next for EFI: nothing
+blocking; the release-manager builds the zip from cacd04d. Future candidates start from main + `overlay.py`.
+
 **2026-12-07 ~19:55Z RC PASSED; release EFI ready to merge. Lock released; the bench is the dev install on postrc
 (425f0c29, boot 18:47:48Z, csr 030a0000, policy %00, all checks fine).** Soak 12h27 on rc (29 samples clean); reltest:
 rc-rel-nowifi cold boot + Recovery under SB, fetch-wireless rebuilt rc-rel byte for byte, staged 5368108a, booted fine.
