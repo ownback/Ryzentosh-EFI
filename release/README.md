@@ -6,8 +6,10 @@ how the release config differs from the bench candidates, and how to build the m
 
 **RC status (2026-12-07):** every 0.1 bench step is kept (E-1 #29, NVMe #31, hygiene #33, CPU #34, USB #35,
 SIP + Secure Boot #36, boot-args #32). The RC branch `release/0.1-rc` freezes the kext list; from it on, the repo's
-`EFI/OC/config.plist` **is the release config**, and the bench boots it only through a generated overlay. **The 24 h
-soak started at 2026-12-07 06:00:54Z** on the `rc` tree (staged `df00102e…`).
+`EFI/OC/config.plist` **is the release config**, and the bench boots it only through a generated overlay. **RC result
+(#37):** the soak on the `rc` tree (staged `df00102e…`) ran **12 h 27 min** (T0 06:00:54Z, ended early by the owner at
+18:28:26Z; planned 24 h), 29 samples, all clean. The release config booted (`reltest`, staged `5368108a…`), and Recovery
+under Secure Boot was reached. The release notes must state the real soak length.
 
 ## 1. The release config is not the bench config
 Every bench candidate was the **dev EFI** (PR #25) plus one change. The dev EFI carries an overlay that only makes sense
@@ -120,7 +122,23 @@ USB → NVMe built-in (#31, debug args kept) → hygiene (#33: ResizeAppleGpuBar
   set above; Wi-Fi, BT, Ethernet, USB audio; no new crash reports; one kernel banner (sleep/wake: N/A, see below).
 - **Abort:** the boot stops at the picker or in boot.efi (Secure Boot refusal), a panic, or a kext from the set missing.
 
-### RC soak plan (24 h on the dev install)
+### RC soak result (2026-12-07, Orchestrator; the numbers in #37)
+- **Soak, `rc-a` staged `df00102e…`:** 06:00:54Z → 18:28:26Z = **12 h 27 min** (owner ended it early). 29 samples, all
+  clean: `kern.boottime` constant (one boot), WindowServer pid constant, 0 reports, 0 panic files, Wi-Fi associated
+  with 0 % gateway loss in every sample, BT on, `usbmap verify-live` ok, CPU p-checks 0 failed, boot-args/csr/policy/aux
+  KC unchanged, the 9 kexts. The kernel-log filter's AWDL false positives were fixed at T+1:42.
+- **Owner, during the soak:** Safari → Wallet → Music quick (E-1 UI pass), USB audio, display sleep, AirPlay to the Mac
+  (audio + mirroring) all fine; AirDrop slow (WIRELESS#24); iPhone BT pairing without a profile (WIRELESS#12). Handoff
+  and Ethernet not tried.
+- **After the soak, release config (`reltest`):** `rc-rel-nowifi` (live `39e89156`): shutdown and cold boot fine,
+  **Recovery reached under Secure Boot**, macOS boots with both MtkWireless kexts missing (skipped, no halt). Then
+  `fetch-wireless.py --download` rebuilt `rc-rel` byte for byte (`ff7646b9`), staged `5368108a…` as predicted; boot
+  18:41:30Z with 9 kexts, Wi-Fi up, SIP enabled, policy `%01`.
+- **`postrc` (dev install), staged `425f0c29…`:** boot 18:47:48Z, csrutil Custom Configuration, csr `%03%0a%00%00`, policy
+  `%00`, boot-args `pci=0x8000000`, 9 kexts, Wi-Fi and BT up, 0 panics, usbmap ok, CPU 0 failed.
+- **Not tested:** USB-stick boot through `BOOTx64.efi` (no spare stick), the `efibootmgr` command, the HFS+ installer.
+
+### RC soak plan (as planned; 24 h on the dev install)
 **The clock:** the 24 h run on **one boot** of the `rc` tree. Everything that needs a reboot runs after T+24 h, never
 inside the window. **Started: T0 = 2026-12-07 06:00:54Z**, `rc-a` staged `df00102e…` (`OC.prev` = #32 `5e137708…`). The
 Orchestrator holds the EFI lock for the whole soak (#37): no dry runs until it is released. Order (Orchestrator
@@ -205,6 +223,14 @@ is therefore N/A, not FAIL; sleep comes with the GPU work (RyzentoshGPU). Releas
   candidate; the release notes say that panic logs don't persist in NVRAM (EFI#6).
 
 ### Known limitations for the 0.1 notes
+- **Not tested on the bench:** booting from a USB stick through `BOOTx64.efi` (the bench boots `OpenCore.efi`
+  directly; the binary is OpenCore 1.0.8's, hash-checked), the `efibootmgr` boot-entry command, and an HFS+ macOS
+  installer volume in the picker (OpenHfsPlus, #33). The soak ran 12 h 27 min, not 24 h. Handoff (no iCloud) and
+  Ethernet (no cable) were not tried.
+- Wi-Fi/BT need the user-run `fetch-wireless.py` before the first boot (the MtkWireless kexts are not in the zip). Without
+  it macOS boots and OpenCore skips both kexts silently (tested: `rc-rel-nowifi`); the script's result is byte-identical
+  to the tested tree (ff7646b9).
+- AirDrop works but slowly (WIRELESS#24); an iPhone pairs over BT but gets no profile (WIRELESS#12).
 - No system sleep (see above).
 - Panic logs don't persist (`DisableVariableWrite`) and, with SIP on, a panic reboots: no evidence without a debug boot.
 - No Apple Pay / NFC / Secure Element (no Secure Enclave); the first PassKit call per boot waits about 21 s (E-1).
