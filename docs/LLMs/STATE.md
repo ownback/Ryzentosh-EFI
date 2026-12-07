@@ -9,7 +9,9 @@ holds the EFI lock with #37 for the whole soak: no dry runs, not even read-only 
 after T+24h: restart → shutdown → cold boot (on rc) → reltest (`temp/rc-rel`, staged 5368108a) → postrc. release/README §5
 and the #37 body updated. `temp/rc-postrc` packaged on the Dell (package 1f7578f0…, config 32807c85…, `check postrc`
 PASS; vs rc only csr 030a0000 + SecureBootModel Disabled); not synced to the bench yet, no dry run until the lock is free.
-RyzentoshPlatform is codeless, so kmutil lists 9 third-party kexts (soak list fixed). Next: after T+24h sync and dry-run
+RyzentoshPlatform is codeless, so kmutil lists 9 third-party kexts (soak list fixed). Licences (release-manager,
+Ryzentosh#12 LICENSES.md = source of truth; 4fd5adf): NVMeFix GPL-2.0 in effect (+ source archive), APSL files in
+Lilu/VirtualSMC, MtkWireless out of the zip with a user-run fetch-wireless.py (Orchestrator default). Next: after T+24h sync and dry-run
 postrc, send its staged hash; close #30 and #19.
 
 **2026-12-07 ~06:58Z RC #37 ready for the bench.** Fable "ready after small fixes", all applied in 1ef91f3: the soak
