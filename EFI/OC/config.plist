@@ -419,27 +419,9 @@
 				<key>Arch</key>
 				<string>x86_64</string>
 				<key>BundlePath</key>
-				<string>USBToolBox.kext</string>
+				<string>RyzentoshPlatform.kext</string>
 				<key>Comment</key>
-				<string>USB map engine (needs a UTBMap.kext)</string>
-				<key>Enabled</key>
-				<true/>
-				<key>ExecutablePath</key>
-				<string>Contents/MacOS/USBToolBox</string>
-				<key>MaxKernel</key>
-				<string></string>
-				<key>MinKernel</key>
-				<string></string>
-				<key>PlistPath</key>
-				<string>Contents/Info.plist</string>
-			</dict>
-			<dict>
-				<key>Arch</key>
-				<string>x86_64</string>
-				<key>BundlePath</key>
-				<string>UTBMap.kext</string>
-				<key>Comment</key>
-				<string>USB map of the B650E-I (codeless, needs USBToolBox first)</string>
+				<string>RyzentoshPlatform 0.1.0 (codeless: USB port map of the B650E-I for MacPro7,1, AppleUSBHostMergeProperties)</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
