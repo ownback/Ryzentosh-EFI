@@ -34,7 +34,7 @@ never hand-edited apart: the release-manager checks that they differ in exactly 
 | MtkWirelessBT 1.1.3 | GPL-3.0-only (+ google-libsbc LICENSE/NOTICE inside the bundle) | yes, with notice | Same source link; keep the bundled libsbc files (FAT may rename them `FSCK0000.000`: package from the release zip, not from an ESP) |
 | BlueToolFixup 2.7.2 (BrcmPatchRAM) | GPL-2.0 | yes, with notice | Source link `https://github.com/acidanthera/BrcmPatchRAM/tree/2.7.2` |
 | RyzentoshPlatform, RyzentoshCPU (if their steps pass) | BSD-3-Clause | yes | Our releases, pinned by zip sha256 |
-| SSDT-CPUR / SSDT-EC-USBX (Ryzentosh-ACPI v0.1.x) | MIT | yes | Licence text in the zip |
+| SSDT-CPUR / SSDT-EC-USBX (Ryzentosh-ACPI v0.1.0) | MIT | yes | Pin in the manifest: release `https://github.com/ownback/Ryzentosh-ACPI/releases/tag/v0.1.0` (tag @ 3a32487; `SHA256SUMS` asset sha256 `bcdf3f62f5f7307134ed7bf8fc2b1c90766847162a2e625796307001a5b53a24`). `SSDT-CPUR-B650EI.aml` `da5bf6ea53b8ecc23ec20f102d217ebd2f4a1c4e095ed01ff658f7268df92db4`, `SSDT-EC-USBX-B650EI.aml` `f651e3f745f2b6008ac57bbb565589b3828c6cc703c9eeed6d1c406c75897d96`: byte-identical to d079c0c's (ACPI Lead, cmp, 2026-12-07), so the provenance switch needs no boot and no v0.1.1. Licence text and source: the release's source archive (`src/`, `PROVENANCE.md`, `LICENSES/`) |
 | **AMFIPass** 1.4.1 | **closed source, all rights reserved** | **no** | Must leave before the zip: it was only for Vermilion's accelerator; remove together with `ipc_control_port_options=0` (KEXTS.md). Needs a candidate boot (step 4) |
 | USBToolBox 1.2.0 | **no licence** | **no** | Leaves in the USB step. If that step fails, there is no shippable USB map: 0.1 then needs a decision |
 | UTBMap | MIT | (leaves in the USB step) | |
