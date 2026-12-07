@@ -25,7 +25,7 @@ asked to post on PLATFORM#4. OC.prev 763f63cb stays the rollback target until th
 **Step order after the Orchestrator's decisions + Fable (two candidates, panics visible):** USB → #31 NVMe built-in
 (`feat/nvme-builtin`, config e046ea85…, checker fixed 23743ab) → #33 hygiene (`feat/release-hygiene`:
 ResizeAppleGpuBars 0, AMFIPass out, OpenHfsPlus in (OpenCorePkg 1.0.8 zip, ebc5d139…), `ipc_control_port_options` +
-`phxdebug` out; config 9c91be7c…, sha_tree 607f4704…; Fable running) → RyzentoshCPU → 3c SIP 0 + SecureBootModel
+`phxdebug` out; config 9c91be7c…, sha_tree 607f4704…; Fable "ready after small fixes": exit test + stale docs fixed 902daad, EFI bytes unchanged; dry run at the next EFI turn) → RyzentoshCPU → 3c SIP 0 + SecureBootModel
 Default (plan in `release/README.md` §5) → #32 boot-args (`-v keepsyms debug` out; rebuilt then) → RC.
 Closed #16/#21 (Orchestrator). E-1 hang query fixed (matched "change").
 
