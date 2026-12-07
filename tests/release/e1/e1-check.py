@@ -3,6 +3,9 @@
 # Usage: python3 -I e1-check.py <dir> [--baseline]
 #   --baseline: the directory is from a boot that still has RyzentoshSSE (d079c0c); P1 then expects the stand-in loaded.
 # Prints one line per check and a verdict: ABORT / PASS / PASS WITH COST / INCOMPLETE.
+# Thresholds follow the PLATFORM Lead's reference analyzer (ownback/Ryzentosh-PLATFORM tools/bench/e1_analyze.py,
+# docs/LLMs/bench/E1-SSE.md): PASS_MAX 5 s, CRASH_LOOP_RUNS 3 (runs or crash reports), retries only in passd/nfcd/seserviced.
+# The last line prints the matching e1-sse.sh command with the probe seconds measured here.
 import sys, os, re, json
 from datetime import datetime
 
@@ -76,9 +79,9 @@ for f in ('passd-after.txt', 'nfcd-after.txt', 'seld-after.txt', 'seserviced-aft
     if mm:
         runs[f.replace('-after.txt', '')] = int(mm.group(1))
     signals += [f + ': ' + x.group(0) for x in bad_signal.finditer(t)]
-res['P2'] = (not crash_reports and not signals,
-             f'crash reports={crash_reports} bad signals={signals} runs={runs}' +
-             ('  (runs >= 3 somewhere: compare with the baseline)' if any(v >= 3 for v in runs.values()) else ''))
+CRASH_LOOP_RUNS = 3
+res['P2'] = (len(crash_reports) < CRASH_LOOP_RUNS and all(v < CRASH_LOOP_RUNS for v in runs.values()) and not signals,
+             f'crash reports={crash_reports} bad signals={signals} runs={runs} (abort at {CRASH_LOOP_RUNS} runs or reports)')
 
 # P3: libAppleSSE retries only in passd / nfcd / seserviced.
 retries = logjson('sse-retries.json')
@@ -92,7 +95,7 @@ res['P3'] = (None if retries is None else not others,
              'log query failed' if retries is None else f'retries per process: {summary or "none"}; outside passd/nfcd/seserviced: {others}')
 
 
-# P4: PassKit canMakePayments timing, cold then warm (< 5 s pass, 5-35 s cost).
+# P4: PassKit canMakePayments timing, cold then warm (<= 5 s pass, more = cost; no answer in 90 s = incomplete).
 def probe(f):
     t = r(f).split()
     if len(t) == 2 and t[0] in ('true', 'false'):
@@ -106,7 +109,7 @@ if None in times:
     p4 = (None, 'incomplete')
 else:
     worst = max(times)
-    p4 = (True, 'pass') if worst < 5 else ((True, 'cost') if worst <= 35 else (False, 'stall > 35 s'))
+    p4 = (True, 'pass') if worst <= 5 else (True, 'cost')
 res['P4'] = (p4[0], f'cold={cold} warm={warm} -> {p4[1]}' + ('' if baseline else ' (baseline with the stand-in: true)'))
 
 # P5: start-up timings (information; the abort rule lives in P3).
@@ -141,10 +144,12 @@ elif res['P1'][0] is False:
     verdict = 'ABORT (wrong tree or unclean boot: roll back, then check what booted)'
 elif res['P3'][0] is None or res['P4'][0] is None:
     verdict = 'INCOMPLETE (evidence missing: rerun e1-evidence.sh)'
-elif res['P4'][0] is False:
-    verdict = 'STALL > 35 s (outside the #4 outcomes: report to the Orchestrator; the owner decides)'
 elif p4[1] == 'cost':
     verdict = 'PASS WITH COST (do not re-add the stand-in; report action, duration, process to the Orchestrator)'
 else:
     verdict = 'PASS'
 print('VERDICT:', verdict if not baseline else verdict + '  [baseline run: for comparison only]')
+if None not in times:
+    print(f'PLATFORM reference: tools/bench/e1-sse.sh --probe-seconds {times[0]:.1f} {times[1]:.1f} '
+          f'--desktop-stall-seconds <D> {"--ui-ok" if not hangs else "--ui-stall-seconds <S...>"}'
+          '   (D and the UI flag are the operator\'s call; hang lines here: %d)' % len(hangs))
