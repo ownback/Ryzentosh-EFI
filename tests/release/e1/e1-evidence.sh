@@ -1,14 +1,18 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-3-Clause
 # E-1 evidence (RyzentoshSSE removed; ownback/Ryzentosh-PLATFORM#4 test plan). Run on the bench as the logged-in user,
-# over ssh, once the desktop is up (auto-login). Read-only for the system: it writes only below $OUT, launches Safari,
+# over ssh, once the desktop is up (auto-login). Read-only for the system: it writes only below $OUT (a fresh mode-0700
+# directory under ~/Library/Logs/ryzentosh-e1, so nobody else can plant files in the probe build), launches Safari,
 # the System Settings Wallet pane and Music (as the test plan asks), runs a small PassKit timing probe built into $OUT,
 # and terminates those apps at the end. No sudo, no ESP, no NVRAM.
 # Usage: sh e1-evidence.sh [label]   (label e.g. "e1" or "baseline"; prints the output directory)
 set -u
 LABEL="${1:-e1}"
-OUT="/Users/Shared/ryzentosh-e1/${LABEL}-$(date -u +%Y%m%dT%H%M%SZ)"
-mkdir -p "$OUT" && cd "$OUT" || exit 1
+case "$LABEL" in *[!A-Za-z0-9_-]*|'') echo "label: letters, digits, _ and - only" >&2; exit 2;; esac
+BASE="$HOME/Library/Logs/ryzentosh-e1"
+umask 077
+mkdir -p "$BASE" && chmod 700 "$BASE" || exit 1
+OUT=$(mktemp -d "$BASE/${LABEL}-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX") && cd "$OUT" || exit 1
 STEP=steps.txt
 mark() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" "$1" >> "$STEP"; }
 
