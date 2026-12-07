@@ -88,12 +88,12 @@ USB → NVMe built-in (#31, debug args kept) → hygiene (#33: ResizeAppleGpuBar
   3. *No HFS+ install targets with Secure Boot*: document for users (APFS only), no test needed.
 - **Exit checks:** `csrutil status` = enabled; `nvram 94B73556-2197-4702-82A8-3E1337DAFBFB:AppleSecureBootPolicy`
   reported (OpenCore sets it when the model is active; confirm the exact name on the hygiene boot first); the kext
-  set above; Wi-Fi, BT, Ethernet, USB audio; one sleep/wake; no new crash reports; one kernel banner.
+  set above; Wi-Fi, BT, Ethernet, USB audio; no new crash reports; one kernel banner (sleep/wake: N/A, see below).
 - **Abort:** the boot stops at the picker or in boot.efi (Secure Boot refusal), a panic, or a kext from the set missing.
 
 ### RC soak checklist (24 h on the dev install; release config + bench overlay)
 Mechanical, over ssh: the boot report; `kmutil showloaded` = the expected set; no panic or crash reports; Wi-Fi/BT,
-Ethernet, USB ports (PLATFORM's `usbmap.py verify-live`), sensors (RyzentoshCPU keys), sleep/wake ×3
+Ethernet, USB ports (PLATFORM's `usbmap.py verify-live`), sensors (RyzentoshCPU keys), sleep: confirm it is still blocked by `.Display_boot` (expected; see below)
 (`nvme-check.py` P5), iCloud services signed in.
 
 **By a person at the screen** (things ssh can't see; moved here from E-1, Orchestrator 2026-12-07):
@@ -102,8 +102,15 @@ Ethernet, USB ports (PLATFORM's `usbmap.py verify-live`), sensors (RyzentoshCPU 
       (PLATFORM `--ui-ok` / `--ui-stall-seconds`). Known E-1 cost: the first PassKit call per boot waits about 21 s
       (passd's single 30 s libAppleSSE wait); the answer is `false`, as before E-1.
 - [ ] Picker: entries and default as expected for the overlay; OpenCore 1.0.8 text; no verbose text after #32.
-- [ ] Display after sleep/wake (ResizeAppleGpuBars 0): picture back, no artefacts.
+- [ ] Display stays fine over the soak (ResizeAppleGpuBars 0: BAR 0x10 256 MB); display sleep (screen off/on) works.
 - [ ] Audio out (USB/analog), Bluetooth audio device, one AirDrop/Handoff attempt (known Wi-Fi limits: WIRELESS#1, #4).
+
+### Known limitation for the 0.1 notes: no system sleep
+The GPU-neutral 0.1 boots on the firmware framebuffer (IONDRV) with no GPU driver. On every boot `pmset -g assertions`
+lists **`System sleep preventers: .Display_boot`**, and `pmset sleepnow` (with an RTC wake) does nothing: **the system
+never sleeps** (bench, E-1/NVMe/hygiene boots, 2026-12-07). The display can still turn off. Every 0.1 sleep/wake check
+is therefore N/A, not FAIL; sleep comes with the GPU work (RyzentoshGPU). Release notes wording: "No system sleep in
+0.1: without a GPU driver macOS keeps the system awake (the display still sleeps). Planned with the GPU driver."
 
 ## 6. Open decisions
 - **Decided 2026-12-07 (Orchestrator):** `ResizeAppleGpuBars` 0 (#33); AMFIPass out and OpenHfsPlus in (#33); SIP
