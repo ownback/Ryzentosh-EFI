@@ -1,8 +1,18 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-07 05:45Z by the Project Lead (release 0.1, #32 ready for the bench; claude-opus-5-5 / high).
+Updated: 2026-12-07 05:55Z by the Project Lead (release 0.1, RC #37 built; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-07 ~05:55Z #32 KEPT (live 5e137708; first non-verbose boot fine). RC #37 built (`release/0.1-rc`, worktree
+`../rc-0.1`, on #32; newest).** `EFI/OC/config.plist` is now the RELEASE config (#32 + InstanceIdentifier '', ScanPolicy
+0, AllowSetDefault true, AppleDebug false, Target 0, prev-lang:kbd out of Add/Delete; sha256 2a03d962…; ocvalidate clean).
+`release/overlay.py` generates `rc` (RZTEST, 0x80103, AllowSetDefault false, AppleDebug true, Target 67) and `postrc`
+(+ csr 030a0000 + SecureBootModel Disabled) and checks the diff. #19 folded in (acpi/*.dsl gone), release/ from #30
+updated (licences after the kept steps, split decisions, soak plan unattended vs owner, known limitations). Package
+`temp/rc-a` (Dell + bench) sha_tree 1edbb245…, RC config bf70c725…. Dry run 05:47Z (lock with #37, released): ocvalidate
+OK, `~ config.plist` only (prev-lang:kbd), **staged df00102e…**. Fable short pass running. Next: Fable → send the
+Orchestrator the staged hash and the soak lists; after the soak: postrc overlay for the dev install, close #30/#19.
+
 **2026-12-07 05:40Z #36 3c KEPT (boot 05:29:25Z, live 08dac14a: csr 0, AppleSecureBootPolicy %01, HardwareModel j160ap,
 aux KC unchanged, all kexts load). #32 boot-args rebuilt on 3c (newest).** `feat/release-bootargs` force-pushed onto
 `feat/sip-v0.1` (head f54e490; the old 7c68c825 was never staged), worktree `../bootargs-v0.1`, PR base retargeted.
