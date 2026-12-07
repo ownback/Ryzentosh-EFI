@@ -9,7 +9,10 @@ Updated: 2026-12-07 ~06:20 by the Project Lead (release 0.1, 3c #36 prepared; cl
 327b36b3…. Read-only pre-checks: `boot.efi.j160ap.im4m` on the dev Preboot (all j-models), `AppleSecureBootPolicy` reads
 %00 today. Risks: kext linking under Secure Boot (Wi-Fi/IO80211Family first); with csr 0 `debug=0x100` no longer holds a
 panic on screen (no evidence: EFI#6); the bench's aux-KC `kext install` path needs a csr bit, so the bench overlay needs
-an Orchestrator decision. Fable short pass running. Next: sync + dry run once the lock is free and #35 has a result.
+an Orchestrator decision. **#35 USB KEPT** (boot 05:04:05Z, live 62bdd36c; verify-live ok; 5 devices enumerate; per-port stick moves → RC
+checklist, #30 fba7871). **Orchestrator decisions:** test #36 as shipped (csr 0 + Default); the RC runs SIP on; after the
+RC the bench overlay returns to csr 0x0A03; panic invisibility under csr 0 accepted. Fable short pass running; a
+background job syncs sip-a and runs the dry run after 05:26Z (CPU Lead measurement slot) once the lock is free.
 
 **2026-12-07 ~06:05 #34 CPU KEPT (live 90a53a8b, boot 04:55:58Z; P0–P4 PASS, P5 load thresholds = calibration, CPU
 Lead checking; AppleACPICPU on 24 nodes now published by AppleACPIPlatform). USB candidate #35 ready for the bench (newest).**
