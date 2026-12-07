@@ -42,15 +42,19 @@ is the release config with only `Misc/Boot/Timeout` 0, so the shipped bytes boot
 owner at the picker (soak plan below). Comparisons are type-strict (`true` ≠ `1`).
 
 ## 2. What may ship (licences)
+**Source of truth for the release: control plane `docs/Releases/0.1.0-alpha/LICENSES.md` (ownback/Ryzentosh#12,
+release-manager).** This table is the EFI side's record; where they differ, LICENSES.md wins.
+
 | Item | Licence | Ship? | Note |
 |---|---|---|---|
 | OpenCore 1.0.8 (`OpenCore.efi`, `OpenRuntime.efi`, `OpenShell.efi`), config structure | BSD-3-Clause | yes | `LICENSES/BSD-3-Clause-OpenCorePkg.txt` |
 | `HfsPlus.efi` (OcBinaryData) | **Apple proprietary** | **no** | Replaced by `OpenHfsPlus.efi` from the OpenCorePkg 1.0.8 zip in the hygiene candidate #33 (BSD, open, about 3× slower; staging driver, no security audit). The zip must carry its fsw copyright notices (Pfisterer 2006, Agner 2012, Yaroshchuk 2020, Somlo 2017; BSD), which OpenCorePkg's `LICENSE.txt` doesn't name. The HFS+ installer-volume test is an RC blocker |
-| Lilu 1.7.2, VirtualSMC 1.3.8, NVMeFix 1.1.3, RestrictEvents 1.1.6 | BSD-3-Clause | yes | Upstream release zips, pinned in `EFI/BINARIES.sha256` |
-| MediaTek firmware embedded in both MtkWireless kexts (`mwx-mt7922_*`, `BT_RAM_CODE_MT7922_1_1_hdr.bin`; upstream `firmware/`) | **not stated upstream** (the repo's `LICENSES/` holds only the GPL texts) | **open: release-manager blocker** | linux-firmware ships MediaTek's MT7922 firmware under `LICENCE.mediatek` (redistribution in binary form with the notice). Confirm these images are those, then ship that notice; otherwise ask upstream. Not an RC-boot issue |
+| Lilu 1.7.2, VirtualSMC 1.3.8, RestrictEvents 1.1.6 | BSD-3-Clause (Lilu and VirtualSMC also contain Apple APSL-2.0 files) | yes | Upstream release zips, pinned in `EFI/BINARIES.sha256` |
+| NVMeFix 1.1.3 | **GPL-2.0 in effect** (BSD banner, but `nvme_apst.cpp`, `nvme.h`, `nvme_quirks.cpp/.hpp` are `SPDX GPL-2.0` from the Linux NVMe driver; upstream `LICENSE.txt` appends the Linux notice) | yes, with notice + source archive | Release-manager 2026-12-07; pinned in `EFI/BINARIES.sha256` |
+| MediaTek firmware embedded in both MtkWireless kexts (`mwx-mt7922_*`, `BT_RAM_CODE_MT7922_1_1_hdr.bin`; upstream `firmware/`) | `LICENCE.mediatek` (linux-firmware) allows binary redistribution, but excludes forms that put the files under the GPL; here they're embedded in GPL kexts | **no, in the zip (Orchestrator default; the owner may overrule at the publish OK)** | Ryzentosh#12: both MtkWireless kexts leave the zip, and a user-run `fetch-wireless.py` installs the pinned upstream 1.1.3 zip. The release config's `Kernel/Add` still lists both, so without that step OpenCore skips them and there is no Wi-Fi/BT. Not an RC-boot issue (the bench tree keeps them) |
 | MtkWirelessWifi 1.1.3 | GPL-2.0-only | yes, with notice | Binary + `COPYING` + source link `https://github.com/Dino-VN/MtkWireless/tree/v1.1.3` (written offer not needed when the source link sits next to the binary) |
 | MtkWirelessBT 1.1.3 | GPL-3.0-only (+ google-libsbc LICENSE/NOTICE inside the bundle) | yes, with notice | Same source link; keep the bundled libsbc files (FAT may rename them `FSCK0000.000`: package from the release zip, not from an ESP) |
-| BlueToolFixup 2.7.2 (BrcmPatchRAM) | GPL-2.0 | yes, with notice | Source link `https://github.com/acidanthera/BrcmPatchRAM/tree/2.7.2`. **GPL-2.0 §3:** attach the source archives as release assets next to the zip ("same place"), not only links: MtkWireless `v1.1.3` (424f976) and BrcmPatchRAM `2.7.2` (aef376b) |
+| BlueToolFixup 2.7.2 (BrcmPatchRAM) | GPL-2.0 | yes, with notice | Source link `https://github.com/acidanthera/BrcmPatchRAM/tree/2.7.2`. **GPL-2.0 §3:** attach the source archives as release assets next to the zip ("same place"), not only links: BrcmPatchRAM `2.7.2` (aef376b) and NVMeFix `1.1.3`; MtkWireless `v1.1.3` (424f976) only if it ships after all |
 | RyzentoshPlatform 0.1.0 (v0.1.0-rc1, kept #35) | BSD-3-Clause | yes | Pinned by zip sha256 `0a370fc7…`; the zip holds only `Contents/Info.plist`, so ship Ryzentosh-PLATFORM's `LICENSE` beside it |
 | RyzentoshCPU 0.1.0 (v0.1.0-rc1, kept #34) | MIT; the binary carries BSD-3-Clause code from the Lilu and VirtualSMC SDK headers | yes, with notices | Pinned by zip sha256 `b050e5a3…`; ship its `LICENSE`, `NOTICE.md`, `PROVENANCE.md` and `third_party/{Lilu,VirtualSMC}-LICENSE.txt` |
 | SSDT-CPUR / SSDT-EC-USBX (Ryzentosh-ACPI v0.1.0) | MIT | yes | Pin in the manifest: release `https://github.com/ownback/Ryzentosh-ACPI/releases/tag/v0.1.0` (tag @ 3a32487; `SHA256SUMS` asset sha256 `bcdf3f62f5f7307134ed7bf8fc2b1c90766847162a2e625796307001a5b53a24`). `SSDT-CPUR-B650EI.aml` `da5bf6ea53b8ecc23ec20f102d217ebd2f4a1c4e095ed01ff658f7268df92db4`, `SSDT-EC-USBX-B650EI.aml` `f651e3f745f2b6008ac57bbb565589b3828c6cc703c9eeed6d1c406c75897d96`: byte-identical to d079c0c's (ACPI Lead, cmp, 2026-12-07), so the provenance switch needs no boot and no v0.1.1. Licence text and source: the release's source archive (`src/`, `PROVENANCE.md`, `LICENSES/`) |
@@ -84,7 +88,7 @@ ocvalidate: only E3. Negative tests: second run, missing identity, wrong model a
   GPL-2.0 and GPL-3.0 texts), `NOTICE.md` with the source links of section 2, **plus**: the OpenHfsPlus fsw notices
   (Pfisterer, Somlo, Yaroshchuk confirmed at OpenCorePkg 1.0.8; Agner still to verify in the source), Ryzentosh-PLATFORM's
   `LICENSE`, RyzentoshCPU's `LICENSE`, `NOTICE.md`, `PROVENANCE.md` and `third_party/{Lilu,VirtualSMC}-LICENSE.txt`, the
-  MediaTek firmware notice once settled (section 2). None of these are in the repo or the package yet.
+  NVMeFix's `LICENSE.txt` with the Linux notice. None of these are in the repo or the package yet.
 - Source archives as release assets for the GPL-2.0 binaries (section 2).
 - Before packaging: `python3 -I release/overlay.py check release EFI/OC/config.plist` must PASS (no overlay in the zip).
 - Privacy check before upload: no serial, MLB, UUID, ROM/MAC, home path or personal name in any file of the zip
