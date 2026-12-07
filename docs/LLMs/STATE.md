@@ -1,8 +1,16 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-07 by the Project Lead (release 0.1, E-1 candidate; claude-opus-5-5 / high).
+Updated: 2026-12-07 ~03:30 by the Project Lead (release 0.1; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-07 ~03:30 status (newest; full record on `feat/cpu-v0.1` STATE):** E-1 (#29), NVMe (#31) and hygiene (#33)
+are all KEPT. Live dev EFI = hygiene, staged sha_tree b5ba07d2 (OC.prev = e088b613). The GPU-neutral 0.1 has no system
+sleep (`.Display_boot` preventer), so sleep checks are N/A. nvme-check reports N/A (890d931 cpu-v0.1, 6d44577 nvme-builtin),
+the release notes say so (#30 0f9babd), and the three-sleep-cycle operator step is removed. The shutdown_stall reports
+come from user apps exiting at helper reboots (T3 Code Electron, audioaccessoryd), not from the EFI. Next: USB (waits
+for PLATFORM v0.1.0-rc1) → CPU (waits for CPU rc1), both on the hygiene tree, with the expected staged hash sent to the
+Orchestrator → 3c SIP/SecureBoot → #32 boot-args → RC.
+
 **2026-12-07 release 0.1.0-alpha (control plane `docs/LLMs/RELEASE-0.1.md`, 3f009e8):** the EFI Lead owns the release EFI.
 Bench order: 1C-b (GPU, then parked) → E-1 → USB → NVMe + boot-args → RyzentoshCPU v0.1 → RC (24 h soak). One draft
 PR per candidate, never merged; each builds on d079c0c or the previous passed candidate; dry run + Fable + accept-issues
