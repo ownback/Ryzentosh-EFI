@@ -1,8 +1,16 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-07 ~06:25Z by the Project Lead (release 0.1, RC soak running; claude-opus-5-5 / high).
+Updated: 2026-12-07 ~19:35Z by the Project Lead (release 0.1, post-soak; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-07 ~19:35Z SOAK DONE, ended early by the owner at T+12h27 (18:28Z), every sample clean (boottime constant, no
+reports/panics, WindowServer pid constant, Wi-Fi/BT/usbmap/CPU ok). Post-soak session running; the Orchestrator holds the
+lock.** It staged `temp/rc-rel-nowifi` (rc-rel minus both MtkWireless kexts; live 39e89156, OC.prev rc-a df00102e) for
+the reltest boot; `fetch-wireless.py --download` rebuilds rc-rel byte for byte (ff7646b9 → staged 5368108a). **postrc
+synced and dry-run (no lock, ESP mount left as the Orchestrator had it): ocvalidate OK, staged 425f0c29…** (config
+a0ac6014…; vs staged rc exactly SecureBootModel Disabled + csr 030a0000; 10/10 kexts, MtkWireless back). Next: the
+Orchestrator's final numbers → soak + reltest result comment on #37 (state the real soak length, 12h27); close #30/#19.
+
 **2026-12-07 ~06:2xZ RC SOAK RUNNING: T0 = 06:00:54Z, `rc-a` staged df00102e (OC.prev #32 5e137708). The Orchestrator
 holds the EFI lock with #37 for the whole soak: no dry runs, not even read-only staging, until it releases.** Sampler
 `tools/soak/rc-soak.sh` (loop 1800) on the bench. Order changed (Orchestrator): reltest + the owner's reboot items move to
