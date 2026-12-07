@@ -1,8 +1,19 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-07 by the Project Lead (release 0.1, E-1 candidate; claude-opus-5-5 / high).
+Updated: 2026-12-07 ~03:20 by the Project Lead (release 0.1, CPU candidate #34; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-07 ~03:20 CPU candidate #34 (`feat/cpu-v0.1`, newest).** The Orchestrator swapped the order: CPU before USB,
+and USB rebases onto CPU once the PLATFORM tag exists. RyzentoshCPU v0.1.0-rc1 (Ryzentosh-CPU tag 9ccab28c, zip
+b050e5a3…, built on the bench with `make package`; copy in bench `temp/cpu-rc1/`). It's built on hygiene (live b5ba07d2):
+Kernel/Add A `RyzentoshCPU.kext` + B its PlugIn `RyzentoshCPUMCEBlock.kext` (25.0.0–25.99.99) in place of SMCProcessorAMD +
+AppleMCEReporterDisabler. BINARIES 26 lines, KEXTS row 8a. Package `temp/cpu-a` (Dell + bench), config 2c56ae2a…,
+sha_tree 43d1986e…. Real dry run 03:14 (lock taken with #34 and released, ESP mounted and unmounted): ocvalidate OK,
+patches identical, diff +4/−3/~config, staged sha_tree 90a53a8b… (dir `20261207-031442-2122`). plistlib live vs staged:
+only those Kernel/Add entries changed; identity etc. identical; MacPro7,1. No accept-issues needed. Fable short pass
+running. Next: Fable → report package, candidate/staged sha_tree and plistlib summary to the Orchestrator. The CPU Lead
+sends the P1–P8 script to the Orchestrator. Release zip must carry RyzentoshCPU's LICENSE/NOTICE + Lilu/VirtualSMC licences.
+
 **2026-12-07 release 0.1.0-alpha (control plane `docs/LLMs/RELEASE-0.1.md`, 3f009e8):** the EFI Lead owns the release EFI.
 Bench order: 1C-b (GPU, then parked) → E-1 → USB → NVMe + boot-args → RyzentoshCPU v0.1 → RC (24 h soak). One draft
 PR per candidate, never merged; each builds on d079c0c or the previous passed candidate; dry run + Fable + accept-issues
