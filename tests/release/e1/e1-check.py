@@ -14,7 +14,9 @@ from datetime import datetime
 
 d = sys.argv[1]
 baseline = '--baseline' in sys.argv[2:]
-EXPECTED_BOOTARGS = '-v keepsyms=1 debug=0x100 pci=0x8000000 ipc_control_port_options=0 phxdebug=1'
+# Pinned to the E-1 trees (d079c0c / E-1, 2026-12-07); later trees changed the boot-args (#33, #32). Override with
+# E1_EXPECTED_BOOTARGS='…' to reuse the checker on another tree.
+EXPECTED_BOOTARGS = os.environ.get('E1_EXPECTED_BOOTARGS', '-v keepsyms=1 debug=0x100 pci=0x8000000 ipc_control_port_options=0 phxdebug=1')
 SSE_PROCS = {'passd', 'nfcd', 'seserviced'}
 UI_PROCS = {'E1Probe', 'Safari', 'Music', 'System Settings'}
 WATCHED = ('passd', 'nfcd', 'seserviced', 'seld')
