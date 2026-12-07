@@ -1,6 +1,6 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-07 05:40Z by the Project Lead (release 0.1, #36 kept, #32 rebuilt; claude-opus-5-5 / high).
+Updated: 2026-12-07 05:45Z by the Project Lead (release 0.1, #32 ready for the bench; claude-opus-5-5 / high).
 
 ## Phase
 **2026-12-07 05:40Z #36 3c KEPT (boot 05:29:25Z, live 08dac14a: csr 0, AppleSecureBootPolicy %01, HardwareModel j160ap,
@@ -8,7 +8,9 @@ aux KC unchanged, all kexts load). #32 boot-args rebuilt on 3c (newest).** `feat
 `feat/sip-v0.1` (head f54e490; the old 7c68c825 was never staged), worktree `../bootargs-v0.1`, PR base retargeted.
 boot-args → `pci=0x8000000`, nothing else (plistlib). config b2193c5c…, package `temp/bootargs-c` (Dell + bench),
 sha_tree 90558c33…. Dry run 05:34Z (lock with #32, released): ocvalidate OK, `~ config.plist` only, **staged 5e137708…**.
-Fable short pass running. Next: Fable → send the Orchestrator the staged hash; after #32 passes, build the RC tree
+Fable "ready after small fixes" (docs/PR body; da8fb6f, #30 4623ebf; e1-check EXPECTED_BOOTARGS pinned + env
+override). Sent to the Orchestrator 05:45Z (first non-verbose boot: black-screen-vs-hang rule in the PR). Next: after
+#32 passes, build the RC tree
 (release config #30 + overlay: RZTEST, ScanPolicy 0x80103, AllowSetDefault false; csr 0 + SecureBootModel Default kept
 for the RC). After the RC the dev overlay goes to csr 0x0A03 + SecureBootModel Disabled (Orchestrator). The Recovery
 boot under Secure Boot goes into the owner's RC checklist.
