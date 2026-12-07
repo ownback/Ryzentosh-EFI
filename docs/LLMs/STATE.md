@@ -1,8 +1,16 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-07 ~06:05 by the Project Lead (release 0.1, #34 kept, USB #35 ready; claude-opus-5-5 / high).
+Updated: 2026-12-07 ~06:20 by the Project Lead (release 0.1, 3c #36 prepared; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-07 ~06:20 3c candidate #36 (`feat/sip-v0.1`, worktree `../sip-v0.1`, on USB #35; newest).** csr-active-config
+030a0000 → 00000000 and SecureBootModel Disabled → Default (j160); nothing else (plistlib). config 397694bf…, package
+`temp/sip-a` (Dell; bench sync pending: the bench was unreachable at ~06:15, likely the USB staging reboot), sha_tree
+327b36b3…. Read-only pre-checks: `boot.efi.j160ap.im4m` on the dev Preboot (all j-models), `AppleSecureBootPolicy` reads
+%00 today. Risks: kext linking under Secure Boot (Wi-Fi/IO80211Family first); with csr 0 `debug=0x100` no longer holds a
+panic on screen (no evidence: EFI#6); the bench's aux-KC `kext install` path needs a csr bit, so the bench overlay needs
+an Orchestrator decision. Fable short pass running. Next: sync + dry run once the lock is free and #35 has a result.
+
 **2026-12-07 ~06:05 #34 CPU KEPT (live 90a53a8b, boot 04:55:58Z; P0–P4 PASS, P5 load thresholds = calibration, CPU
 Lead checking; AppleACPICPU on 24 nodes now published by AppleACPIPlatform). USB candidate #35 ready for the bench (newest).**
 `feat/usb-v0.1` (worktree `../usb-v0.1`) on #34. Ryzentosh-PLATFORM tag v0.1.0-rc1 = 40be0e72; `tools/build.sh` here
