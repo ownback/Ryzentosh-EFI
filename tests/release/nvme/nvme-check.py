@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # NVMe built-in candidate check (ownback/Ryzentosh-PLATFORM docs/LLMs/bench/NVME-BUILTIN.md). Runs on the bench as the
 # logged-in user, read-only (ioreg, diskutil, pmset -g, log show). No sudo, no ESP, no NVRAM, no sleep triggered:
-# the operator does three sleep/wake cycles before each run (baseline boot and candidate boot).
-#   python3 -I nvme-check.py --save-baseline nvme-baseline.json     # current tree, after 3 sleep/wake cycles
-#   python3 -I nvme-check.py --baseline nvme-baseline.json          # candidate boot, after 3 sleep/wake cycles
+# no sleep/wake cycles are needed: the GPU-neutral 0.1 can't sleep (pmset lists ".Display_boot" as a system sleep
+# preventer on every boot: firmware framebuffer, no GPU driver; Orchestrator 2026-12-07), so P5 reports the wake part as
+# N/A while that preventer is present and judges only the NVMe messages. If a later tree can sleep, do 3 cycles first.
+#   python3 -I nvme-check.py --save-baseline nvme-baseline.json     # current tree
+#   python3 -I nvme-check.py --baseline nvme-baseline.json          # candidate boot
 # The baseline holds the pmset -g settings and this boot's NVMe error messages with counts (the current tree already
 # logs two "AppleNVMe Assert failed" lines at boot); P5 flags messages the baseline boot didn't have, or had fewer of.
 # Prints P1-P6 and a verdict. Paste only this output into PRs.
@@ -52,6 +54,13 @@ def boot_time():
     return int(m.group(1))
 
 
+def sleep_blocked():
+    """True when IONDRV's .Display_boot holds a system sleep preventer (no sleep possible on this tree)."""
+    out = run('pmset', '-g', 'assertions')
+    return any('.Display_boot' in l for l in out.splitlines() if 'sleep' in l.lower() and 'prevent' in l.lower()) or \
+        bool(re.search(r'System sleep preventers:[^\n]*\.Display_boot', out))
+
+
 def full_wakes(since):
     """Count pmset log entries whose domain is exactly "Wake" (not DarkWake, not "Wake Requests") since `since`."""
     n = 0
@@ -75,7 +84,7 @@ try:
         wakes = full_wakes(boottime)
         json.dump({'pmset': pmset_settings(), 'nvme': nvme_counts(), 'wakes': wakes}, open(a.save_baseline, 'w'), indent=1)
         print(f'saved pmset -g settings and this boot\'s NVMe error messages to {a.save_baseline}; full wakes this boot: {wakes}')
-        if wakes < 3:
+        if wakes < 3 and not sleep_blocked():
             print('WARNING: fewer than 3 wakes on the baseline boot: messages the current tree logs on wake would later look new')
         sys.exit(0)
     B = json.load(open(a.baseline))
@@ -101,11 +110,14 @@ try:
     diff = sorted(set(pmset_settings()) ^ set(B['pmset']))
     res['P4'] = (not diff, 'pmset -g settings identical to the baseline' if not diff else f'pmset -g differs: {diff}')
 
-    # P5: three full wakes since boot, no NVMe error message beyond the baseline boot's.
+    # P5: no NVMe error message beyond the baseline boot's; three full wakes since boot unless sleep is impossible (N/A).
     wakes = full_wakes(boottime)
+    blocked = sleep_blocked()
     now, base = nvme_counts(), Counter(B['nvme'])
     new = {m: c for m, c in now.items() if c > base.get(m, 0)}
-    res['P5'] = (wakes >= 3 and not new, f'full wakes since boot: {wakes} (need 3; baseline boot had {B.get("wakes", "?")}); '
+    res['P5'] = ((blocked or wakes >= 3) and not new,
+                 ('sleep/wake: N/A (.Display_boot prevents system sleep: GPU-neutral 0.1); ' if blocked else
+                  f'full wakes since boot: {wakes} (need 3; baseline boot had {B.get("wakes", "?")}); ') +
                                          f'NVMe error/timeout messages: {sum(now.values())}, beyond the baseline: {len(new)}' +
                  (' first new: ' + next(iter(new))[:160] if new else ''))
 
@@ -135,7 +147,7 @@ elif not res['P1'][0]:
     verdict = 'FAIL (the property did not reach the SSD: path or DeviceProperties injection; roll back, nothing else to judge)'
 elif others_ok and res['P5'][0]:
     verdict = 'PASS'
-elif others_ok and wakes < 3 and not new:
+elif others_ok and not blocked and wakes < 3 and not new:
     verdict = 'INCOMPLETE (everything else passes: do the three sleep/wake cycles, then rerun)'
 else:
     verdict = 'FAIL (see the failing checks; roll back)'
