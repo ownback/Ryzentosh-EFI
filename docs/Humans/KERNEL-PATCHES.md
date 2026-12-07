@@ -17,7 +17,7 @@ Pinned version (see `kernel-patches.json`): commit `eaf52ef292abf4ebec899df6d486
    that (byte 1 of `Replace` in entries 0–3).
 3. Copy the 25 entries of `Kernel/Patch` from `patches.plist` into `EFI/OC/config.plist` → `Kernel/Patch`, **in front of**
    the entry that is already there. Use ProperTree or a plist editor and keep their order.
-4. Check with `ocvalidate` from OpenCore 1.0.8. It should report only `ResizeAppleGpuBars` (a known item).
+4. Check with `ocvalidate` from OpenCore 1.0.8. It should report no issues (trees older than the release-0.1 hygiene change also report `ResizeAppleGpuBars`, a known item).
 
 On the reference machine, `tools/efi-stage` does steps 1–3 from a local clone at the pinned commit and refuses a
 `config.plist` that already contains these patches.

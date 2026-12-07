@@ -18,7 +18,7 @@ kernel patches (`docs/Humans/KERNEL-PATCHES.md`; without them an AMD CPU doesn't
 SMBIOS identity (generate it with OpenCore's `macserial`). On the reference machine, the Root Orchestrator's
 `tools/efi-stage` does that from a private file.
 
-`ocvalidate` (1.0.8) must report nothing except `Booter/Quirks/ResizeAppleGpuBars` (tracked as E3).
+`ocvalidate` (1.0.8) must report nothing except `Booter/Quirks/ResizeAppleGpuBars` (tracked as E3) on trees with value 10; from the hygiene candidate (#33, value 0) on it must report no issues.
 
 The live tree also has an empty `OC/Resources/`. Git can't hold an empty folder, and OpenCore doesn't use it here
 (`PickerMode` Builtin, no OpenCanopy, `AudioSupport` false), so it is left out on purpose. A `.gitkeep` would put a file

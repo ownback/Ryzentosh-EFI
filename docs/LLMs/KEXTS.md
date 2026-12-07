@@ -25,7 +25,7 @@ A Ryzentosh component replaces a legacy binary only through its own tested relea
 
 **End state** (owner decision 2026-11-27; the control plane's `docs/Architecture/EFI-END-STATE.md`): one Ryzentosh repo
 ships one kext, named after the repo. `Kexts/` then holds only Lilu, VirtualSMC, RyzentoshCPU, RyzentoshPlatform,
-RyzentoshWireless and RyzentoshGPU. AMFIPass, VermilionTrust and RyzentoshSSE are removed without a replacement.
+RyzentoshWireless and RyzentoshGPU. AMFIPass, VermilionTrust and RyzentoshSSE are removed without a replacement (VermilionTrust in d079c0c, RyzentoshSSE in E-1, AMFIPass in the hygiene candidate #33).
 `ACPI/` comes from Ryzentosh-ACPI (one SSDT per purpose). The "Replaced by" column below follows that plan.
 
 ## Kexts (load order = `Kernel/Add` order)
@@ -55,8 +55,8 @@ RyzentoshWireless and RyzentoshGPU. AMFIPass, VermilionTrust and RyzentoshSSE ar
 |---|---|---|---|---|---|
 | `OpenCore.efi` | 1.0.8 RELEASE | [OpenCorePkg 1.0.8](https://github.com/acidanthera/OpenCorePkg/releases/tag/1.0.8) (`2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b`) | BSD-3-Clause | no | The boot loader. `ocvalidate` must be the 1.0.8 build |
 | `Drivers/OpenRuntime.efi` | 1.0.8 | same zip | BSD-3-Clause | no | Memory-map and NVRAM runtime services that the Booter quirks need |
-| `Drivers/HfsPlus.efi` | OcBinaryData `640e7e92` | [acidanthera/OcBinaryData](https://github.com/acidanthera/OcBinaryData/blob/640e7e9240938f2529e725351e1e1150dc3569db/Drivers/HfsPlus.efi) (`a55b5fff36578864ba6792c4c6369c71f6f35b61dd5a853ddf8583cd36c31d8f`) | **Apple proprietary**: never redistributed | no | Reads the HFS+ installer and recovery volumes, as a Mac's firmware does **Replaced by `OpenHfsPlus.efi`** in the release-0.1 hygiene candidate (2026-12-07). |
-| `Drivers/OpenHfsPlus.efi` | 1.0.8 | OpenCorePkg 1.0.8 zip (`2011e8b7…`; file `ebc5d139ecfae078dcd618e72e7b2e229de5d60cca3d5edfef995e2f43b7ed31`; the zip's OpenCore.efi and OpenRuntime.efi equal the pinned ones) | BSD-3-Clause | no | **Replaces HfsPlus.efi** in the release-0.1 hygiene candidate (2026-12-07): HFS+ for USB installers, open source, about 3× slower |
+| `Drivers/HfsPlus.efi` | OcBinaryData `640e7e92` | [acidanthera/OcBinaryData](https://github.com/acidanthera/OcBinaryData/blob/640e7e9240938f2529e725351e1e1150dc3569db/Drivers/HfsPlus.efi) (`a55b5fff36578864ba6792c4c6369c71f6f35b61dd5a853ddf8583cd36c31d8f`) | **Apple proprietary**: never redistributed | no | Reads the HFS+ installer and recovery volumes, as a Mac's firmware does. **Replaced by `OpenHfsPlus.efi`** in the release-0.1 hygiene candidate (2026-12-07). |
+| `Drivers/OpenHfsPlus.efi` | 1.0.8 | OpenCorePkg 1.0.8 zip (`2011e8b7…`; file `ebc5d139ecfae078dcd618e72e7b2e229de5d60cca3d5edfef995e2f43b7ed31`; the zip's OpenCore.efi and OpenRuntime.efi equal the pinned ones) | BSD-3-Clause | no | **Replaces HfsPlus.efi** in the release-0.1 hygiene candidate (2026-12-07): HFS+ for USB installers, open source, about 3× slower. OpenCorePkg staging driver ("experimental", no security audit yet). Redistribution must carry the fsw copyright notices (Pfisterer 2006, Agner 2012, Yaroshchuk 2020, Somlo 2017; BSD), which OpenCorePkg's LICENSE.txt doesn't name |
 | `Tools/OpenShell.efi` | 1.0.8 | OpenCorePkg 1.0.8 zip | BSD-3-Clause | no | UEFI shell in the picker (auxiliary entry) |
 | `ACPI/SSDT-CPUR-B650EI.aml` | Ryzentosh-ACPI v0.1.0 | [ownback/Ryzentosh-ACPI v0.1.0](https://github.com/ownback/Ryzentosh-ACPI/releases/tag/v0.1.0) `aml/` (asset sha256 `da5bf6ea53b8ecc23ec20f102d217ebd2f4a1c4e095ed01ff658f7268df92db4`), source `src/SSDT-CPUR-B650EI.dsl` | MIT | **yes** (the release bytes) | Legacy `Processor ()` objects for the 24 threads. The firmware declares only ACPI0007 devices, and without these macOS stalls at boot. Darwin-only `_STA` |
 | `ACPI/SSDT-EC-USBX-B650EI.aml` | Ryzentosh-ACPI v0.1.0 | [ownback/Ryzentosh-ACPI v0.1.0](https://github.com/ownback/Ryzentosh-ACPI/releases/tag/v0.1.0) `aml/` (asset sha256 `f651e3f745f2b6008ac57bbb565589b3828c6cc703c9eeed6d1c406c75897d96`), source `src/SSDT-EC-USBX-B650EI.dsl` | MIT | **yes** (the release bytes) | Hides the real EC0 from macOS, adds the `EC` device macOS expects, USB port power (USBX). Darwin-only |
@@ -93,7 +93,7 @@ Next Wi-Fi candidate, when the Orchestrator asks: Dino-VN/MtkWireless v1.1.3 (Wi
 ## Other notable config entries (unchanged by the import)
 
 - `csr-active-config` = `0x0A03` (SIP partly off, as the Vermilion stack needs). ADR-0004 and E4 own it.
-- `Booter/Quirks/ResizeAppleGpuBars = 10`: ocvalidate warns it is unstable with sleep/wake. E3 owns it.
+- `Booter/Quirks/ResizeAppleGpuBars`: 10 until the release-0.1 hygiene candidate (#33), which sets **0** (OpenCore's only supported value when the quirk is on; `-1` turns it off). With 0, ocvalidate 1.0.8 reports no issues (E3 closed by #33 once it passes).
 - `UEFI/Quirks/RequestBootVarRouting = true`: kept (ADR-0006 option B-manual). Turning it off needs its own owner approval.
 - `Kernel/Patch`: the committed config holds **one** patch of our own: the AGDP `board-id → board-ix` string patch
   (`com.apple.driver.AppleGraphicsDevicePolicy`, 8 bytes, every occurrence, `MinKernel 25.0.0`; the method of
