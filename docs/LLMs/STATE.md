@@ -1,8 +1,18 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-07 ~03:20 by the Project Lead (release 0.1, CPU candidate #34; claude-opus-5-5 / high).
+Updated: 2026-12-07 ~05:00 by the Project Lead (release 0.1, USB candidate #35; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-07 ~05:00 USB candidate #35 (`feat/usb-v0.1`, worktree `../usb-v0.1`, on the CPU candidate #34; newest).**
+Ryzentosh-PLATFORM tag v0.1.0-rc1 = 40be0e72. `tools/build.sh` here reproduces zip 0a370fc7… and Info.plist 5fb24f41…
+(codeless; four AppleUSBHostMergeProperties personalities, XH00 8 / XHC0 4 / XHC1 4 / XHC2 1 ports, model MacPro7,1).
+Kernel/Add: USBToolBox + UTBMap out, RyzentoshPlatform (ExecutablePath empty) in UTBMap's slot. UTBMap leaves git;
+BINARIES 25 lines; KEXTS row 7a; NOTICE/PROVENANCE/EFI README/ARCHITECTURE follow. XH00 ACPI patch kept. Package
+`temp/usb-a` (Dell + bench), config 3eeaadb8…, sha_tree 0756ac45…. **Dry run pending:** the Orchestrator holds the lock
+for #34 (since 04:54Z). Run it once the lock is free, including the SystemProductName == MacPro7,1 cross-check. Fable
+short pass running. Then send the Orchestrator the expected staged hash. #35 is staged only after #34 is KEPT.
+#34 (CPU) was reported to the Orchestrator with expected staged 90a53a8b…; the Orchestrator is testing it on the bench.
+
 **2026-12-07 ~03:20 CPU candidate #34 (`feat/cpu-v0.1`, newest).** The Orchestrator swapped the order: CPU before USB,
 and USB rebases onto CPU once the PLATFORM tag exists. RyzentoshCPU v0.1.0-rc1 (Ryzentosh-CPU tag 9ccab28c, zip
 b050e5a3…, built on the bench with `make package`; copy in bench `temp/cpu-rc1/`). It's built on hygiene (live b5ba07d2):
