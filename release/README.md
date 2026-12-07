@@ -28,7 +28,7 @@ never hand-edited apart: the release-manager checks that they differ in exactly 
 | Item | Licence | Ship? | Note |
 |---|---|---|---|
 | OpenCore 1.0.8 (`OpenCore.efi`, `OpenRuntime.efi`, `OpenShell.efi`), config structure | BSD-3-Clause | yes | `LICENSES/BSD-3-Clause-OpenCorePkg.txt` |
-| `HfsPlus.efi` (OcBinaryData) | **Apple proprietary** | **no** | Replace with `OpenHfsPlus.efi` from the OpenCorePkg 1.0.8 zip (BSD, open, about 3× slower). Boot-relevant: needs a candidate boot (fold into step 4 or the RC) |
+| `HfsPlus.efi` (OcBinaryData) | **Apple proprietary** | **no** | Replaced by `OpenHfsPlus.efi` from the OpenCorePkg 1.0.8 zip in the hygiene candidate #33 (BSD, open, about 3× slower; staging driver, no security audit). The zip must carry its fsw copyright notices (Pfisterer 2006, Agner 2012, Yaroshchuk 2020, Somlo 2017; BSD), which OpenCorePkg's `LICENSE.txt` doesn't name. The HFS+ installer-volume test is an RC blocker |
 | Lilu 1.7.2, VirtualSMC 1.3.8, NVMeFix 1.1.3, RestrictEvents 1.1.6 | BSD-3-Clause | yes | Upstream release zips, pinned in `EFI/BINARIES.sha256` |
 | MtkWirelessWifi 1.1.3 | GPL-2.0-only | yes, with notice | Binary + `COPYING` + source link `https://github.com/Dino-VN/MtkWireless/tree/v1.1.3` (written offer not needed when the source link sits next to the binary) |
 | MtkWirelessBT 1.1.3 | GPL-3.0-only (+ google-libsbc LICENSE/NOTICE inside the bundle) | yes, with notice | Same source link; keep the bundled libsbc files (FAT may rename them `FSCK0000.000`: package from the release zip, not from an ESP) |
