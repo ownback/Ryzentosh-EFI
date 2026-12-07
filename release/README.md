@@ -121,5 +121,8 @@ is therefore N/A, not FAIL; sleep comes with the GPU work (RyzentoshGPU). Releas
 - **Decided 2026-12-07 (Orchestrator):** `ResizeAppleGpuBars` 0 (#33); AMFIPass out and OpenHfsPlus in (#33); SIP
   enabled + `SecureBootModel` Default if the kext set allows (3c); `debug=0x100` goes (#32), with EFI#6 as a known
   limitation: under `DisableVariableWrite` OpenRuntime refuses non-volatile writes (`UefiRuntimeServices.c:673`), so
-  a panic leaves no NVRAM log. The release notes must say how to collect one (a test boot with `debug=0x100 keepsyms=1`).
+  a panic leaves no NVRAM log. The release notes must say how to collect one: under the shipped SIP-on config
+  `debug` alone does nothing (csr 0 restricts kernel debugging, so a panic reboots), so a test boot needs `-v debug=0x100
+  keepsyms=1` **and** a csr value with bit 0x1 or 0x8 (e.g. via a one-off config), or `DisableVariableWrite` false if the
+  board tolerates it (open item below).
 - Still open: whether the release ships `DisableVariableWrite` true (needed on this board?): evidence first.
