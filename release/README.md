@@ -19,10 +19,12 @@ zip must not ship that overlay. Release config = final passed candidate, then:
 | `PlatformInfo/Generic` identity | injected at staging | placeholders, `SystemProductName` = `MacPro7,1` | The user runs `prepare-config.py` (section 3) |
 | `Kernel/Patch` | AMD_Vanilla injected at staging | own patch only (AGDP) | AMD_Vanilla has no licence: `kernel-patches.json` + `prepare-config.py` |
 | `NVRAM/Add/…/prev-lang:kbd` | the owner's keyboard | remove (macOS asks at first boot) | Personal setting |
+| `NVRAM/Add/…/csr-active-config` | `00000000` through the RC (3c, #36); **back to `030a0000` after the RC** (Orchestrator 2026-12-07) | `00000000` (SIP on) | The dev install keeps loading ad-hoc test kexts into the aux KC (GPU and later work); the RC itself must test the shipped SIP-on config |
 
 The RC soak runs on the bench, so the RC **test** tree is the release config **plus** the overlay rows 1–3 (otherwise
 the bench would autostart the daily installation). The zip gets the release config without them. Both are generated,
-never hand-edited apart: the release-manager checks that they differ in exactly those keys (plistlib walk).
+never hand-edited apart: the release-manager checks that they differ in exactly those keys (plistlib walk). The
+post-RC `csr-active-config` row is not part of the RC test tree: the RC runs with SIP on, like the zip.
 
 ## 2. What may ship (licences)
 | Item | Licence | Ship? | Note |
@@ -104,6 +106,9 @@ Ethernet, USB ports (PLATFORM's `usbmap.py verify-live`), sensors (RyzentoshCPU 
 - [ ] Picker: entries and default as expected for the overlay; OpenCore 1.0.8 text; no verbose text after #32.
 - [ ] Display stays fine over the soak (ResizeAppleGpuBars 0: BAR 0x10 256 MB); display sleep (screen off/on) works.
 - [ ] Audio out (USB/analog), Bluetooth audio device, one AirDrop/Handoff attempt (known Wi-Fi limits: WIRELESS#1, #4).
+- [ ] USB per-port moves (from #35: `verify-live` and enumeration passed over ssh, the stick moves need a person):
+      Ryzentosh-PLATFORM `docs/LLMs/bench/USB-PCHECKS.md`, each row's `bench --usb3/--usb2 VID:PID@CTRL:PORT` with a
+      USB 3 stick (must land on the row's SS node) and a USB 2 device. Watch the XH00 USB 2 companions (6↔1, 10↔5).
 
 ### Known limitation for the 0.1 notes: no system sleep
 The GPU-neutral 0.1 boots on the firmware framebuffer (IONDRV) with no GPU driver. On every boot `pmset -g assertions`
