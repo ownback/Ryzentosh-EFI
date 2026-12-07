@@ -1,6 +1,6 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-07 ~06:20 by the Project Lead (release 0.1, 3c #36 prepared; claude-opus-5-5 / high).
+Updated: 2026-12-07 05:30Z by the Project Lead (release 0.1, 3c #36 ready for the bench; claude-opus-5-5 / high).
 
 ## Phase
 **2026-12-07 ~06:20 3c candidate #36 (`feat/sip-v0.1`, worktree `../sip-v0.1`, on USB #35; newest).** csr-active-config
@@ -11,8 +11,13 @@ Updated: 2026-12-07 ~06:20 by the Project Lead (release 0.1, 3c #36 prepared; cl
 panic on screen (no evidence: EFI#6); the bench's aux-KC `kext install` path needs a csr bit, so the bench overlay needs
 an Orchestrator decision. **#35 USB KEPT** (boot 05:04:05Z, live 62bdd36c; verify-live ok; 5 devices enumerate; per-port stick moves → RC
 checklist, #30 fba7871). **Orchestrator decisions:** test #36 as shipped (csr 0 + Default); the RC runs SIP on; after the
-RC the bench overlay returns to csr 0x0A03; panic invisibility under csr 0 accepted. Fable short pass running; a
-background job syncs sip-a and runs the dry run after 05:26Z (CPU Lead measurement slot) once the lock is free.
+RC the bench overlay returns to csr 0x0A03; panic invisibility under csr 0 accepted. **Dry run 05:26Z** (lock with #36,
+released): ocvalidate OK, diff `~ config.plist` only, **staged 08dac14a…**. Fable "ready after small fixes"; its read-only
+pre-checks done: dev root sealed snapshot (Sealed: Yes), aux KC = Apple HighPoint only, sha256 119bfd4b… (re-hash after
+the boot and the rollback), known-good stick 43/43 vs its own manifest (MtkWireless 1.1.3 since E-WiFi2; config csr
+030a0000 in Delete), tooling read-only. Stricter exit checks in #36 (policy exactly %01, HardwareModel j160ap, OC log
+lines, abort on %00). Sent to the Orchestrator. Open (theirs): post-RC overlay probably needs SecureBootModel Disabled
+too. Next: #32 rebuild on whatever 3c leaves, then the RC.
 
 **2026-12-07 ~06:05 #34 CPU KEPT (live 90a53a8b, boot 04:55:58Z; P0–P4 PASS, P5 load thresholds = calibration, CPU
 Lead checking; AppleACPICPU on 24 nodes now published by AppleACPIPlatform). USB candidate #35 ready for the bench (newest).**
