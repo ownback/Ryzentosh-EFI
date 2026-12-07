@@ -1,8 +1,17 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-07 06:58Z by the Project Lead (release 0.1, RC #37 ready for the bench; claude-opus-5-5 / high).
+Updated: 2026-12-07 ~06:25Z by the Project Lead (release 0.1, RC soak running; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-07 ~06:2xZ RC SOAK RUNNING: T0 = 06:00:54Z, `rc-a` staged df00102e (OC.prev #32 5e137708). The Orchestrator
+holds the EFI lock with #37 for the whole soak: no dry runs, not even read-only staging, until it releases.** Sampler
+`tools/soak/rc-soak.sh` (loop 1800) on the bench. Order changed (Orchestrator): reltest + the owner's reboot items move to
+after T+24h: restart → shutdown → cold boot (on rc) → reltest (`temp/rc-rel`, staged 5368108a) → postrc. release/README §5
+and the #37 body updated. `temp/rc-postrc` packaged on the Dell (package 1f7578f0…, config 32807c85…, `check postrc`
+PASS; vs rc only csr 030a0000 + SecureBootModel Disabled); not synced to the bench yet, no dry run until the lock is free.
+RyzentoshPlatform is codeless, so kmutil lists 9 third-party kexts (soak list fixed). Next: after T+24h sync and dry-run
+postrc, send its staged hash; close #30 and #19.
+
 **2026-12-07 ~06:58Z RC #37 ready for the bench.** Fable "ready after small fixes", all applied in 1ef91f3: the soak
 clock runs on one `rc` boot, the reboot items go before T0 / after T+24h; new `reltest` overlay (release bytes +
 Timeout 0) for one owner-attended boot (HFS+ installer, boot screen, Recovery under SB, desktop time); overlay.py

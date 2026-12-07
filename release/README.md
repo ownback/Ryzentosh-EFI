@@ -6,7 +6,8 @@ how the release config differs from the bench candidates, and how to build the m
 
 **RC status (2026-12-07):** every 0.1 bench step is kept (E-1 #29, NVMe #31, hygiene #33, CPU #34, USB #35,
 SIP + Secure Boot #36, boot-args #32). The RC branch `release/0.1-rc` freezes the kext list; from it on, the repo's
-`EFI/OC/config.plist` **is the release config**, and the bench boots it only through a generated overlay.
+`EFI/OC/config.plist` **is the release config**, and the bench boots it only through a generated overlay. **The 24 h
+soak started at 2026-12-07 06:00:54Z** on the `rc` tree (staged `df00102e…`).
 
 ## 1. The release config is not the bench config
 Every bench candidate was the **dev EFI** (PR #25) plus one change. The dev EFI carries an overlay that only makes sense
@@ -116,31 +117,34 @@ USB → NVMe built-in (#31, debug args kept) → hygiene (#33: ResizeAppleGpuBar
 - **Abort:** the boot stops at the picker or in boot.efi (Secure Boot refusal), a panic, or a kext from the set missing.
 
 ### RC soak plan (24 h on the dev install)
-**The clock:** the 24 h run on **one boot** of the `rc` tree (staged `df00102e…`). Everything that needs a reboot runs
-before T0 or after T+24 h, never inside the window. Order:
-1. **Before T0, owner at the screen:** stage the `reltest` tree (`temp/rc-rel`, package `ff7646b9…`, staged
-   `5368108a…`; release bytes with the picker held open) and do the reboot items in the release config: power-on-to-desktop time (no file log in the way), boot screen,
-   picker, Recovery under Secure Boot, and the HFS+ installer (it needs the release `ScanPolicy` 0). Pass for the HFS+
-   item: the installer reaches its UI (no install needed). Then the Orchestrator stages the `rc` tree and reboots: T0.
+**The clock:** the 24 h run on **one boot** of the `rc` tree. Everything that needs a reboot runs after T+24 h, never
+inside the window. **Started: T0 = 2026-12-07 06:00:54Z**, `rc-a` staged `df00102e…` (`OC.prev` = #32 `5e137708…`). The
+Orchestrator holds the EFI lock for the whole soak (#37): no dry runs until it is released. Order (Orchestrator
+2026-12-07: the `reltest` boot moved from before T0 to after T+24 h, the owner was asleep at T0; Fable allowed either):
+1. **T0 → T+24 h:** unattended checks below, plus the owner's no-reboot items (UI path, display, audio/BT/AirDrop,
+   USB per-port moves) whenever convenient. Revert if needed: `efi-stage --rollback --apply` lands on #32 (`5e137708…`).
+2. **After T+24 h, still on `rc`:** restart, a shutdown that really powers off, and a cold boot, each coming back clean
+   (boot-state checks once more).
+3. **`reltest`, owner at the screen:** stage `temp/rc-rel` (package `ff7646b9…`, staged `5368108a…`; release bytes with
+   the picker held open; `OC.prev` becomes `rc`) and do the reboot items in the release config: desktop time (no file
+   log in the way), boot screen, picker, Recovery under Secure Boot, and the HFS+ installer (it needs the release
+   `ScanPolicy` 0). Pass for the HFS+ item: the installer reaches its UI (no install needed).
    - The `reltest` picker has no bench hiding (InstanceIdentifier '', ScanPolicy 0), so the daily install shows too and
      the owner picks the dev install by hand. `AllowSetDefault` is true there: no Ctrl+Enter. The desktop time starts
      at the pick, not at power-on.
-   - `efi-stage --rollback` goes back one step only. Once `rc` is staged on top of `reltest`, `OC.prev` is `reltest`
-     (Timeout 0, needs the owner). The revert target for the soak is #32: restage `temp/bootargs-c` (staged `5e137708…`).
-2. **T0 → T+24 h:** unattended checks below, plus the owner's no-reboot items (UI path, display, audio/BT/AirDrop,
-   USB per-port moves) whenever convenient.
-3. **After T+24 h:** restart, a shutdown that really powers off, and a cold boot, each coming back clean (boot-state
-   checks once more). Then `overlay.py postrc` for the dev install.
+4. **`postrc` for the dev install:** stage `temp/rc-postrc` (package `1f7578f0…` = `rc` + csr `030a0000` +
+   SecureBootModel Disabled; its expected staged hash comes from a dry run once the lock is free).
 
 **Unattended (the Orchestrator's soak script, over ssh; once at boot, then every 30–60 min for 24 h).** Before T0: automatic
-macOS updates off (an update reboot would void the clock). A missed ssh sample is not a failure unless `kern.boottime`
+macOS updates off (on 26 via the `com.apple.SoftwareUpdate` defaults; `softwareupdate --schedule off` doesn't work) (an update reboot would void the clock). A missed ssh sample is not a failure unless `kern.boottime`
 changed; after any reboot read `log show` "Previous shutdown cause".
 - Same boot throughout: `sysctl kern.boottime` constant and `last reboot` = one boot since staging. Since 3c a panic
   reboots and leaves no report (EFI#6), so an unexpected reboot **is** the panic signal.
 - Boot state unchanged: `kern.bootargs` and `nvram boot-args` = `pci=0x8000000`; `csrutil status` enabled;
   `AppleSecureBootPolicy` `%01`; HardwareModel `j160ap`; aux KC sha256 `119bfd4b…`.
-- `kmutil showloaded`: the expected third-party set (Lilu, VirtualSMC, NVMeFix, RestrictEvents, MtkWirelessWifi/BT,
-  BlueToolFixup, RyzentoshPlatform, `com.ryzentosh.cpu`, `com.ryzentosh.cpu.mceblock`); nothing else, nothing missing.
+- `kmutil showloaded`: the expected 9 third-party kexts (Lilu, VirtualSMC, NVMeFix, RestrictEvents, MtkWirelessWifi/BT,
+  BlueToolFixup, `com.ryzentosh.cpu`, `com.ryzentosh.cpu.mceblock`); nothing else, nothing missing. RyzentoshPlatform
+  is codeless (personalities only), so kmutil doesn't list it; `usbmap.py verify-live` is its check.
 - New files in `/Library/Logs/DiagnosticReports` and `~/Library/Logs/DiagnosticReports` (crashes, hangs, `.panic`;
   `shutdown_stall` at reboots is known and benign); WindowServer pid constant (no GUI crash loop).
 - Wi-Fi: associated, gateway ping hold (loss and longest gap; WIRELESS#4 router-side outages are known), `MTKWiFi*`
@@ -159,7 +163,7 @@ changed; after any reboot read `log show` "Previous shutdown cause".
 boot state unchanged, Wi-Fi/BT/USB/CPU/NVMe checks passing at every sample.
 
 **By a person at the screen** (things ssh can't see; moved here from E-1, Orchestrator 2026-12-07). Items marked
-(reboot) belong to step 1 or 3, on the `reltest` tree where noted:
+(reboot) belong to step 2 or 3, on the `reltest` tree where noted:
 - [ ] (reboot, `reltest`) Time from power-on to a usable desktop; note any stall ≥ 60 s (E-1 abort rule; PLATFORM `--desktop-stall-seconds`).
 - [ ] Safari cold launch, then System Settings → Wallet & Apple Pay, then Music: note any beachball or stall > 5 s
       (PLATFORM `--ui-ok` / `--ui-stall-seconds`). Known E-1 cost: the first PassKit call per boot waits about 21 s
