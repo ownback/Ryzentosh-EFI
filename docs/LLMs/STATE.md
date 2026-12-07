@@ -16,6 +16,15 @@ PR #29 (draft). Fable "ready after small fixes" (scripts only; applied). Bench f
 its own predicate (false ABORT in any unscoped `eventMessage CONTAINS` query; fixed here, PLATFORM Lead told). Baseline
 run on d079c0c is a staging precondition. Reported to the Orchestrator.
 
+**E-1 staged by the Orchestrator 2026-12-07 ~01:08Z** (baseline on d079c0c PASS; live cdbb9206 = dry run; OC.prev =
+763f63cb); verdicts (mine + PLATFORM's) pending. GPU 1C-b deferred (GPU parked), #28 stays as the record.
+**Step order after the Orchestrator's decisions + Fable (two candidates, panics visible):** USB → #31 NVMe built-in
+(`feat/nvme-builtin`, config e046ea85…, checker fixed 23743ab) → #33 hygiene (`feat/release-hygiene`:
+ResizeAppleGpuBars 0, AMFIPass out, OpenHfsPlus in (OpenCorePkg 1.0.8 zip, ebc5d139…), `ipc_control_port_options` +
+`phxdebug` out; config 9c91be7c…, sha_tree 607f4704…; Fable running) → RyzentoshCPU → 3c SIP 0 + SecureBootModel
+Default (plan in `release/README.md` §5) → #32 boot-args (`-v keepsyms debug` out; rebuilt then) → RC.
+Closed #16/#21 (Orchestrator). E-1 hang query fixed (matched "change").
+
 **Release skeleton (`release/0.1-skeleton`, worktree `../release-0.1`):** `release/README.md` (release config vs bench
 overlay, licence blockers HfsPlus.efi / AMFIPass / USBToolBox, manifest, open decisions E3/SIP/debug) and
 `release/prepare-config.py` (user-run AMD_Vanilla + identity inject; tested on the bench = efi-stage's output).
