@@ -3,6 +3,7 @@
 Format: [Keep a Changelog](https://keepachangelog.com/). Release stages: research → alpha → beta → stable.
 
 ## [Unreleased]
+- Docs: the `acpi/*.dsl` reference copy is removed; Ryzentosh-ACPI v0.1.0 is the source (#19, folded into the RC). No boot-relevant file changes.
 - Release 0.1 candidates (draft PRs, never merged; each staged on the bench by the Orchestrator): E-1 RyzentoshSSE out (#29, kept); NVMe built-in (#31, kept); hygiene: ResizeAppleGpuBars 0, AMFIPass and its boot-args out, OpenHfsPlus for HfsPlus (#33, kept); RyzentoshCPU v0.1.0-rc1 for SMCProcessorAMD + AppleMCEReporterDisabler (#34); RyzentoshPlatform v0.1.0-rc1 for USBToolBox + UTBMap (#35, kept); RyzentoshCPU (#34, kept); SIP on + SecureBootModel Default (#36, kept); boot-args `pci=0x8000000` only (#32).
 - E-WiFi2 (#12): MtkWirelessWifi and MtkWirelessBT 1.1.1 → 1.1.3 (Dino-VN/MtkWireless). Binaries only; `config.plist` is unchanged.
 - Docs: end-state layout (owner decision 2026-11-27). KEXTS.md "Replaced by" names the end-state kexts (RyzentoshCPU, RyzentoshPlatform, RyzentoshWireless, RyzentoshGPU; Lilu and VirtualSMC stay; AMFIPass, VermilionTrust and RyzentoshSSE are removed). The SSDTs are sourced from Ryzentosh-ACPI v0.1.0 (byte-identical). No boot-relevant file changes.
