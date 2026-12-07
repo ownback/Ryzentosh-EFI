@@ -118,10 +118,15 @@ USB → NVMe built-in (#31, debug args kept) → hygiene (#33: ResizeAppleGpuBar
 ### RC soak plan (24 h on the dev install)
 **The clock:** the 24 h run on **one boot** of the `rc` tree (staged `df00102e…`). Everything that needs a reboot runs
 before T0 or after T+24 h, never inside the window. Order:
-1. **Before T0, owner at the screen:** stage the `reltest` tree (release bytes, picker held open; its own dry run and
-   hash) and do the reboot items in the release config: power-on-to-desktop time (no file log in the way), boot screen,
+1. **Before T0, owner at the screen:** stage the `reltest` tree (`temp/rc-rel`, package `ff7646b9…`, staged
+   `5368108a…`; release bytes with the picker held open) and do the reboot items in the release config: power-on-to-desktop time (no file log in the way), boot screen,
    picker, Recovery under Secure Boot, and the HFS+ installer (it needs the release `ScanPolicy` 0). Pass for the HFS+
    item: the installer reaches its UI (no install needed). Then the Orchestrator stages the `rc` tree and reboots: T0.
+   - The `reltest` picker has no bench hiding (InstanceIdentifier '', ScanPolicy 0), so the daily install shows too and
+     the owner picks the dev install by hand. `AllowSetDefault` is true there: no Ctrl+Enter. The desktop time starts
+     at the pick, not at power-on.
+   - `efi-stage --rollback` goes back one step only. Once `rc` is staged on top of `reltest`, `OC.prev` is `reltest`
+     (Timeout 0, needs the owner). The revert target for the soak is #32: restage `temp/bootargs-c` (staged `5e137708…`).
 2. **T0 → T+24 h:** unattended checks below, plus the owner's no-reboot items (UI path, display, audio/BT/AirDrop,
    USB per-port moves) whenever convenient.
 3. **After T+24 h:** restart, a shutdown that really powers off, and a cold boot, each coming back clean (boot-state

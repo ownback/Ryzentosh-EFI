@@ -1,8 +1,19 @@
 # STATE: Ryzentosh-EFI
 
-Updated: 2026-12-07 05:55Z by the Project Lead (release 0.1, RC #37 built; claude-opus-5-5 / high).
+Updated: 2026-12-07 06:58Z by the Project Lead (release 0.1, RC #37 ready for the bench; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-07 ~06:58Z RC #37 ready for the bench.** Fable "ready after small fixes", all applied in 1ef91f3: the soak
+clock runs on one `rc` boot, the reboot items go before T0 / after T+24h; new `reltest` overlay (release bytes +
+Timeout 0) for one owner-attended boot (HFS+ installer, boot screen, Recovery under SB, desktop time); overlay.py
+type-strict, `check release`, src==dst refused; licences: MediaTek firmware in MtkWireless has no stated licence
+(release-manager blocker), GPL-2.0 source archives as assets. Package `temp/rc-rel` (Dell + bench) sha_tree ff7646b9…,
+reltest config 865fe817…. Dry run 06:56Z (lock with #37, released): ocvalidate OK, `~ config.plist` only, **staged
+5368108a…** (live vs staged = the release keys + Timeout 5→0). Order for the Orchestrator: stage reltest (owner
+items) → stage rc (df00102e…) = T0 → 24 h → restart/shutdown/cold boot → postrc. Rollback from rc goes to reltest
+(one step), so the soak revert is a restage of bootargs-c (5e137708). Next: after the soak, postrc package for the
+dev install; close #30 and #19.
+
 **2026-12-07 ~05:55Z #32 KEPT (live 5e137708; first non-verbose boot fine). RC #37 built (`release/0.1-rc`, worktree
 `../rc-0.1`, on #32; newest).** `EFI/OC/config.plist` is now the RELEASE config (#32 + InstanceIdentifier '', ScanPolicy
 0, AllowSetDefault true, AppleDebug false, Target 0, prev-lang:kbd out of Add/Delete; sha256 2a03d962…; ocvalidate clean).
