@@ -710,7 +710,7 @@
 			<key>ScanPolicy</key>
 			<integer>524547</integer>
 			<key>SecureBootModel</key>
-			<string>Disabled</string>
+			<string>Default</string>
 			<key>Vault</key>
 			<string>Optional</string>
 		</dict>
@@ -782,7 +782,7 @@
 				<string>-v keepsyms=1 debug=0x100 pci=0x8000000</string>
 				<key>csr-active-config</key>
 				<data>
-				AwoAAA==
+				AAAAAA==
 				</data>
 				<key>prev-lang:kbd</key>
 				<data>
