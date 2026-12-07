@@ -27,7 +27,12 @@ asked to post on PLATFORM#4. OC.prev 763f63cb stays the rollback target until th
 ResizeAppleGpuBars 0, AMFIPass out, OpenHfsPlus in (OpenCorePkg 1.0.8 zip, ebc5d139…), `ipc_control_port_options` +
 `phxdebug` out; config 9c91be7c…, sha_tree 607f4704…; Fable "ready after small fixes": exit test + stale docs fixed 902daad, EFI bytes unchanged; dry run at the next EFI turn) → RyzentoshCPU → 3c SIP 0 + SecureBootModel
 Default (plan in `release/README.md` §5) → #32 boot-args (`-v keepsyms debug` out; rebuilt then) → RC.
-Closed #16/#21 (Orchestrator). E-1 hang query fixed (matched "change").
+Closed #16/#21 (Orchestrator).
+**CPU candidate prep (`feat/cpu-v0.1`, on #33, WIP, no PR yet):** the CPU Lead's Kernel/Add spec applied: RyzentoshCPU.kext
++ its PlugIn RyzentoshCPUMCEBlock.kext (MinKernel 25.0.0, MaxKernel 25.99.99) in SMCProcessorAMD's slot (after Lilu and
+VirtualSMC); SMCProcessorAMD and AppleMCEReporterDisabler out (BINARIES lines removed; RyzentoshCPU lines added when the
+v0.1.0-rc1 tag + zip sha arrive; bench `make package` at the tag). Rebased onto USB/#31/#33 as they pass. Exit test:
+Ryzentosh-CPU ADR-0001 §8 P1–P8. E-1 hang query fixed (matched "change").
 
 **Release skeleton (`release/0.1-skeleton`, worktree `../release-0.1`):** `release/README.md` (release config vs bench
 overlay, licence blockers HfsPlus.efi / AMFIPass / USBToolBox, manifest, open decisions E3/SIP/debug) and
