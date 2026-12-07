@@ -11,5 +11,6 @@ Third-party material (see PROVENANCE.md):
 - The AMD_Vanilla kernel patches (AMD-OSX/AMD_Vanilla; authors algrey, Goldfish64, XLNC, Shaneee, Zormeister, CaseySJ,
   Visual) are **not included**. AMD_Vanilla publishes no license, so `kernel-patches.json` only pins them by commit and hash.
 - The AGDP `board-id → board-ix` patch in `config.plist` uses the method credited to Pike R. Alpha.
-- Only board configuration (SSDTs, generated config; the USB map, formerly `UTBMap.kext`, now lives in Ryzentosh-PLATFORM with its own provenance) comes from Vermilion. Nothing from its GPU stack is
-  included.
+- Only board configuration (SSDTs, generated config) comes from Vermilion. Nothing from its GPU stack is included.
+- The USB map (formerly `UTBMap.kext`, removed from this repo in the release-0.1 USB candidate) now lives in
+  Ryzentosh-PLATFORM, which records its own provenance.
