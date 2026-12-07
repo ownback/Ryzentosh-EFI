@@ -1,0 +1,128 @@
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+# Release 0.1.0-alpha: EFI packaging notes (for the release-manager)
+
+Plan: control plane `docs/LLMs/RELEASE-0.1.md`. This page is the EFI side: what goes into the zip, what must stay out,
+how the release config differs from the bench candidates, and how to build the manifest and checksums. It is a
+**skeleton**: the bench steps (E-1, USB, NVMe + boot-args, RyzentoshCPU) decide the final kext list; the RC freezes it.
+
+## 1. The release config is not the bench config
+Every bench candidate is the **dev EFI** (PR #25) plus one change. The dev EFI carries an overlay that only makes sense
+on the reference machine's dev installation (it hides the owner's daily macOS and autostarts the test container). The
+zip must not ship that overlay. Release config = final passed candidate, then:
+
+| Key | Bench (dev EFI) | Release | Why |
+|---|---|---|---|
+| `Misc/Boot/InstanceIdentifier` | `RZTEST` | `""` | Only for the bench's `.contentVisibility` hiding |
+| `Misc/Security/ScanPolicy` | `0x80103` (APFS on NVMe only) | `0` | A user must be able to boot a USB installer (HFS+) and other disks |
+| `Misc/Security/AllowSetDefault` | `false` | `true` | Users set their default with Ctrl+Enter |
+| `Misc/Boot/HideAuxiliary`, `Timeout` | `true`, `5` | `true`, `5` | Same (OpenCore's sample values) |
+| `PlatformInfo/Generic` identity | injected at staging | placeholders, `SystemProductName` = `MacPro7,1` | The user runs `prepare-config.py` (section 3) |
+| `Kernel/Patch` | AMD_Vanilla injected at staging | own patch only (AGDP) | AMD_Vanilla has no licence: `kernel-patches.json` + `prepare-config.py` |
+| `NVRAM/Add/…/prev-lang:kbd` | the owner's keyboard | remove (macOS asks at first boot) | Personal setting |
+| `NVRAM/Add/…/csr-active-config` | `00000000` through the RC (3c, #36); **back to `030a0000` after the RC** (Orchestrator 2026-12-07) | `00000000` (SIP on) | The dev install keeps loading ad-hoc test kexts into the aux KC (GPU and later work); the RC itself must test the shipped SIP-on config |
+
+The RC soak runs on the bench, so the RC **test** tree is the release config **plus** the overlay rows 1–3 (otherwise
+the bench would autostart the daily installation). The zip gets the release config without them. Both are generated,
+never hand-edited apart: the release-manager checks that they differ in exactly those keys (plistlib walk). The
+post-RC `csr-active-config` row is not part of the RC test tree: the RC runs with SIP on, like the zip.
+
+## 2. What may ship (licences)
+| Item | Licence | Ship? | Note |
+|---|---|---|---|
+| OpenCore 1.0.8 (`OpenCore.efi`, `OpenRuntime.efi`, `OpenShell.efi`), config structure | BSD-3-Clause | yes | `LICENSES/BSD-3-Clause-OpenCorePkg.txt` |
+| `HfsPlus.efi` (OcBinaryData) | **Apple proprietary** | **no** | Replaced by `OpenHfsPlus.efi` from the OpenCorePkg 1.0.8 zip in the hygiene candidate #33 (BSD, open, about 3× slower; staging driver, no security audit). The zip must carry its fsw copyright notices (Pfisterer 2006, Agner 2012, Yaroshchuk 2020, Somlo 2017; BSD), which OpenCorePkg's `LICENSE.txt` doesn't name. The HFS+ installer-volume test is an RC blocker |
+| Lilu 1.7.2, VirtualSMC 1.3.8, NVMeFix 1.1.3, RestrictEvents 1.1.6 | BSD-3-Clause | yes | Upstream release zips, pinned in `EFI/BINARIES.sha256` |
+| MtkWirelessWifi 1.1.3 | GPL-2.0-only | yes, with notice | Binary + `COPYING` + source link `https://github.com/Dino-VN/MtkWireless/tree/v1.1.3` (written offer not needed when the source link sits next to the binary) |
+| MtkWirelessBT 1.1.3 | GPL-3.0-only (+ google-libsbc LICENSE/NOTICE inside the bundle) | yes, with notice | Same source link; keep the bundled libsbc files (FAT may rename them `FSCK0000.000`: package from the release zip, not from an ESP) |
+| BlueToolFixup 2.7.2 (BrcmPatchRAM) | GPL-2.0 | yes, with notice | Source link `https://github.com/acidanthera/BrcmPatchRAM/tree/2.7.2` |
+| RyzentoshPlatform, RyzentoshCPU (if their steps pass) | BSD-3-Clause | yes | Our releases, pinned by zip sha256 |
+| SSDT-CPUR / SSDT-EC-USBX (Ryzentosh-ACPI v0.1.0) | MIT | yes | Pin in the manifest: release `https://github.com/ownback/Ryzentosh-ACPI/releases/tag/v0.1.0` (tag @ 3a32487; `SHA256SUMS` asset sha256 `bcdf3f62f5f7307134ed7bf8fc2b1c90766847162a2e625796307001a5b53a24`). `SSDT-CPUR-B650EI.aml` `da5bf6ea53b8ecc23ec20f102d217ebd2f4a1c4e095ed01ff658f7268df92db4`, `SSDT-EC-USBX-B650EI.aml` `f651e3f745f2b6008ac57bbb565589b3828c6cc703c9eeed6d1c406c75897d96`: byte-identical to d079c0c's (ACPI Lead, cmp, 2026-12-07), so the provenance switch needs no boot and no v0.1.1. Licence text and source: the release's source archive (`src/`, `PROVENANCE.md`, `LICENSES/`) |
+| **AMFIPass** 1.4.1 | **closed source, all rights reserved** | **no** | Must leave before the zip: it was only for Vermilion's accelerator; remove together with `ipc_control_port_options=0` (KEXTS.md). Needs a candidate boot (step 4) |
+| USBToolBox 1.2.0 | **no licence** | **no** | Leaves in the USB step. If that step fails, there is no shippable USB map: 0.1 then needs a decision |
+| UTBMap | MIT | (leaves in the USB step) | |
+| AppleMCEReporterDisabler | none stated (acidanthera, codeless) | only if the CPU step slips | Ask the owner before shipping a file with no stated licence |
+| SMCProcessorAMD 1.0.1 | BSD-3-Clause | only if the CPU step slips | |
+| AMD_Vanilla patches | none published | **no** | Pinned recipe only |
+| RyzentoshSSE, Vermilion* | — | **no** | Removed (E-1) / never bundled |
+
+## 3. The inject step the user runs (`prepare-config.py`)
+`python3 prepare-config.py EFI/OC/config.plist --recipe kernel-patches.json --smbios my-smbios.json --download`
+downloads `patches.plist` at the pinned commit, checks its SHA-256, sets the core count (`--cores N`, default 12 for the
+7900X3D), puts the 25 upstream patches in front of the config's own, and fills the identity (refuses placeholders and
+any model other than MacPro7,1). It keeps `config.plist.orig` and refuses to run twice.
+
+**Tested 2026-12-07** on the bench (macOS 26.7.1 system `python3`) on the E-1 candidate config with a dummy identity:
+`--download` result equals the local-copy result byte for byte; `Kernel/Patch` (26 entries) is identical to what
+`tools/efi-stage` injects, and the whole config equals efi-stage's staged config once the identity is equalised;
+ocvalidate: only E3. Negative tests: second run, missing identity, wrong model and a tampered `patches.plist` all refuse.
+
+## 4. Manifest and checksums (release-manager)
+- Build the zip from a clean tree: the final candidate package plus the release config (section 1), never from an ESP.
+- `manifest.json`: for every file under `EFI/`: path, sha256, size, source (upstream zip URL + its sha256, or our repo +
+  tag), licence. `EFI/BINARIES.sha256` is the per-file truth for the binaries; the release adds `config.plist` and the
+  licence files.
+- `SHA256SUMS` over the zip and `manifest.json`; the release notes quote the zip sha256 and the efi-stage `sha_tree` of
+  `EFI/OC` (method in the candidate PRs).
+- Licence files in the zip: `LICENSE` (BSD-3-Clause, this repo), `LICENSES/` (OpenCorePkg BSD, MIT for the SSDTs, the
+  GPL-2.0 and GPL-3.0 texts), `NOTICE.md` with the source links of section 2.
+- Privacy check before upload: no serial, MLB, UUID, ROM/MAC, home path or personal name in any file of the zip
+  (`PlatformInfo` must still hold placeholders; `prev-lang:kbd` gone).
+
+## 5. Bench order after the decisions of 2026-12-07 (Orchestrator; split per Fable)
+USB → NVMe built-in (#31, debug args kept) → hygiene (#33: ResizeAppleGpuBars 0, AMFIPass out, OpenHfsPlus in,
+`ipc_control_port_options`/`phxdebug` out) → RyzentoshCPU → **SIP + Secure Boot (3c, planned below)** → boot-args
+(#32: `-v keepsyms=1 debug=0x100` out, last, so every earlier panic stays on screen) → RC.
+
+### 3c plan: SIP enabled and `SecureBootModel` Default (needs AMFIPass gone, so after #33)
+- **Change:** `NVRAM/Add/7C436110-…/csr-active-config` 030a0000 → **00000000**; `Misc/Security/SecureBootModel`
+  Disabled → **Default** (= `j160` for MacPro7,1; medium security, no `ApECID`). Nothing else. `csr-active-config` is
+  in `NVRAM/Delete`, so OpenCore's value applies at every boot.
+- **What can break, and the check for it** (OpenCore `Docs/Configuration.tex`, SecureBootModel caveats):
+  1. *Kernel extension linking differs under Apple Secure Boot* ("the list of cached kernel extensions may be different").
+     Every injected kext must still load: `kmutil showloaded` set = the hygiene candidate's set (Lilu, VirtualSMC,
+     NVMeFix, RestrictEvents, MtkWirelessWifi/BT, BlueToolFixup, RyzentoshPlatform, RyzentoshCPU, …). MtkWirelessWifi
+     links against IO80211Family: Wi-Fi association is the key check, then BT (BlueToolFixup patches bluetoothd from
+     user space, which SIP must allow).
+  2. *Outdated `.im4m` manifests on Preboot* ("OCB: Apple Secure Boot prohibits this boot entry, enforcing!"). Check
+     before staging (read-only): `boot.efi.j160.im4m` present in the dev install's Preboot volume, in the
+     `<UUID>` folder's CoreServices directory. If missing, the boot fails before macOS: the OpenCore log shows the
+     line; recovery is F8 → USB known-good, then the rollback.
+  3. *No HFS+ install targets with Secure Boot*: document for users (APFS only), no test needed.
+- **Exit checks:** `csrutil status` = enabled; `nvram 94B73556-2197-4702-82A8-3E1337DAFBFB:AppleSecureBootPolicy`
+  reported (OpenCore sets it when the model is active; confirm the exact name on the hygiene boot first); the kext
+  set above; Wi-Fi, BT, Ethernet, USB audio; no new crash reports; one kernel banner (sleep/wake: N/A, see below).
+- **Abort:** the boot stops at the picker or in boot.efi (Secure Boot refusal), a panic, or a kext from the set missing.
+
+### RC soak checklist (24 h on the dev install; release config + bench overlay)
+Mechanical, over ssh: the boot report; `kmutil showloaded` = the expected set; no panic or crash reports; Wi-Fi/BT,
+Ethernet, USB ports (PLATFORM's `usbmap.py verify-live`), sensors (RyzentoshCPU keys), sleep: confirm it is still blocked by `.Display_boot` (expected; see below)
+(`nvme-check.py` P5), iCloud services signed in.
+
+**By a person at the screen** (things ssh can't see; moved here from E-1, Orchestrator 2026-12-07):
+- [ ] Time from power-on to a usable desktop; note any stall ≥ 60 s (E-1 abort rule; PLATFORM `--desktop-stall-seconds`).
+- [ ] Safari cold launch, then System Settings → Wallet & Apple Pay, then Music: note any beachball or stall > 5 s
+      (PLATFORM `--ui-ok` / `--ui-stall-seconds`). Known E-1 cost: the first PassKit call per boot waits about 21 s
+      (passd's single 30 s libAppleSSE wait); the answer is `false`, as before E-1.
+- [ ] Picker: entries and default as expected for the overlay; OpenCore 1.0.8 text; no verbose text after #32.
+- [ ] Display stays fine over the soak (ResizeAppleGpuBars 0: BAR 0x10 256 MB); display sleep (screen off/on) works.
+- [ ] Audio out (USB/analog), Bluetooth audio device, one AirDrop/Handoff attempt (known Wi-Fi limits: WIRELESS#1, #4).
+- [ ] USB per-port moves (from #35: `verify-live` and enumeration passed over ssh, the stick moves need a person):
+      Ryzentosh-PLATFORM `docs/LLMs/bench/USB-PCHECKS.md`, each row's `bench --usb3/--usb2 VID:PID@CTRL:PORT` with a
+      USB 3 stick (must land on the row's SS node) and a USB 2 device. Watch the XH00 USB 2 companions (6↔1, 10↔5).
+
+### Known limitation for the 0.1 notes: no system sleep
+The GPU-neutral 0.1 boots on the firmware framebuffer (IONDRV) with no GPU driver. On every boot `pmset -g assertions`
+lists **`System sleep preventers: .Display_boot`**, and `pmset sleepnow` (with an RTC wake) does nothing: **the system
+never sleeps** (bench, E-1/NVMe/hygiene boots, 2026-12-07). The display can still turn off. Every 0.1 sleep/wake check
+is therefore N/A, not FAIL; sleep comes with the GPU work (RyzentoshGPU). Release notes wording: "No system sleep in
+0.1: without a GPU driver macOS keeps the system awake (the display still sleeps). Planned with the GPU driver."
+
+## 6. Open decisions
+- **Decided 2026-12-07 (Orchestrator):** `ResizeAppleGpuBars` 0 (#33); AMFIPass out and OpenHfsPlus in (#33); SIP
+  enabled + `SecureBootModel` Default if the kext set allows (3c); `debug=0x100` goes (#32), with EFI#6 as a known
+  limitation: under `DisableVariableWrite` OpenRuntime refuses non-volatile writes (`UefiRuntimeServices.c:673`), so
+  a panic leaves no NVRAM log. The release notes must say how to collect one: under the shipped SIP-on config
+  `debug` alone does nothing (csr 0 restricts kernel debugging, so a panic reboots), so a test boot needs `-v debug=0x100
+  keepsyms=1` **and** a csr value with bit 0x1 or 0x8 (e.g. via a one-off config), or `DisableVariableWrite` false if the
+  board tolerates it (open item below).
+- Still open: whether the release ships `DisableVariableWrite` true (needed on this board?): evidence first.
