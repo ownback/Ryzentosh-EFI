@@ -7,9 +7,19 @@
 - Driver plans requiring Apple behavior/interface knowledge need a reverse-engineering report before planning; fresh PR threads use concise handoffs.
 - No product code, issue, PR, or hardware state was changed in this policy sync. Earlier state below is preserved as the component status snapshot.
 
+Updated: 2026-12-07 ~21:30Z by the Project Lead (AMD_Vanilla desk check; claude-opus-5-5 / high).
+
 Updated: 2026-12-07 ~20:10Z by the Project Lead (release 0.1 EFI merged; claude-opus-5-5 / high).
 
 ## Phase
+**2026-12-07 ~21:30Z AMD_Vanilla desk check (Orchestrator, from Ryzentosh#15), `docs/LLMs/re/amd-vanilla-penryn-pat.md`.**
+PENRYN (upstream 14) **applies**: the trailing space in its Base is real, but OpenCore's XML parser strips trailing
+whitespace. Find matches once at `_cpuid_set_info+0x1248` in the KDK kernel (UUID = booted), and live `hw.cpufamily` =
+0x78ea4fbc. No change. PAT (upstream 23) **enabled and applies** (2 sites): fixed PAT 0x0007010600070106 turns XNU's WC
+(PA6) into UC- and WT into WC. Keep it for 0.1. GPU phase: read the firmware PAT from Linux, then disable 23 or write
+0x0001040600070406, and measure. The OC file log on the ESP is cut at about 100 lines (no kernel-patcher lines). The lock
+was taken twice for a read-only log grep and released. EFI otherwise idle until the CPU phase-2 candidate.
+
 **2026-12-07 ~20:10Z RELEASE EFI 0.1.0-alpha MERGED: #37 squash `cacd04d` on main** (tree 7d282c60…, EFI/OC/config.plist
 = the release config, sha256 2a03d962…; Orchestrator verified). `inputs.efi_commit` = cacd04d. Closed with comments,
 branches kept: #29, #31–#36 (KEPT, superseded by #37), #30 and #19 (folded into #37), #25 (superseded; the dev install is
