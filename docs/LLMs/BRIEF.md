@@ -7,8 +7,8 @@
 **Depends on:** the releases of Ryzentosh-ACPI (SSDTs), Ryzentosh-CPU, Ryzentosh-PLATFORM, Ryzentosh-WIRELESS and
 Ryzentosh-GPU (one kext each), and the upstream releases listed in `docs/LLMs/KEXTS.md` until each is replaced.
 
-**Issues:** the Root Orchestrator files issues only in ownback/Ryzentosh. Issues, comments and PR notes in this repo
-are the Project Lead's job.
+**Issues:** AI-discovered issues go to ownback/Ryzentosh with Target component Ryzentosh-EFI; human-filed reports stay in
+this repo. Comments, handoffs and PR notes on this repo's issues and PRs are the Project Architect's job.
 
 **Parity targets:** see the rows for this project in the control plane's COMPATIBILITY_MATRIX.md.
 
