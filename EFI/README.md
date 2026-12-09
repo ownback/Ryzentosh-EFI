@@ -14,7 +14,7 @@ Where each binary comes from, its license, and why it is loaded: [`docs/LLMs/KEX
 To assemble a bootable tree: copy `OC/` out of git, add the binaries listed in `BINARIES.sha256` (from the USB
 known-good or the pinned upstream releases), and check them with `shasum -a 256 -c BINARIES.sha256`. Add the AMD_Vanilla
 kernel patches (`docs/Humans/KERNEL-PATCHES.md`; without them an AMD CPU doesn't boot macOS). Insert your own
-SMBIOS identity (generate it with OpenCore's `macserial`). On the reference machine, the Root Orchestrator's
+SMBIOS identity (generate it with OpenCore's `macserial`). On the reference machine, the control plane's
 `tools/efi-stage` does that from a private file.
 
 `ocvalidate` (1.0.8) must report nothing except `Booter/Quirks/ResizeAppleGpuBars` (tracked as E3) on trees with value 10; from the hygiene candidate (#33, value 0) on it must report no issues.
