@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: BSD-3-Clause -->
-# Release 0.1.0-alpha: EFI packaging notes (for the Project Architect's release PR thread)
+# Release 0.1.0-alpha: EFI packaging notes (for the release-manager)
 
-Plan: control plane `docs/LLMs/RELEASE-0.1.md`. Release work runs in a PR thread led by the Project Architect with developer, tester and reviewer agents; the owner approves, and the Root Orchestrator merges and publishes only after that approval. This page is the EFI side: what goes into the zip, what must stay out,
+Plan: control plane `docs/LLMs/RELEASE-0.1.md`. This page is the EFI side: what goes into the zip, what must stay out,
 how the release config differs from the bench candidates, and how to build the manifest and checksums.
 
 **RC status (2026-12-07):** every 0.1 bench step is kept (E-1 #29, NVMe #31, hygiene #33, CPU #34, USB #35,
@@ -45,7 +45,7 @@ owner at the picker (soak plan below). Comparisons are type-strict (`true` ≠ `
 
 ## 2. What may ship (licences)
 **Source of truth for the release: control plane `docs/Releases/0.1.0-alpha/LICENSES.md` (ownback/Ryzentosh#12,
-the Project Architect's release thread).** This table is the EFI side's record; where they differ, LICENSES.md wins.
+release-manager).** This table is the EFI side's record; where they differ, LICENSES.md wins.
 
 | Item | Licence | Ship? | Note |
 |---|---|---|---|
@@ -79,7 +79,7 @@ any model other than MacPro7,1). It keeps `config.plist.orig` and refuses to run
 `tools/efi-stage` injects, and the whole config equals efi-stage's staged config once the identity is equalised;
 ocvalidate: only E3. Negative tests: second run, missing identity, wrong model and a tampered `patches.plist` all refuse.
 
-## 4. Manifest and checksums (release PR thread)
+## 4. Manifest and checksums (release-manager)
 - Build the zip from a clean tree: the final candidate package plus the release config (section 1), never from an ESP.
 - `manifest.json`: for every file under `EFI/`: path, sha256, size, source (upstream zip URL + its sha256, or our repo +
   tag), licence. `EFI/BINARIES.sha256` is the per-file truth for the binaries; the release adds `config.plist` and the

@@ -3,7 +3,7 @@
 # Usage: python3 -I e1-check.py <dir> [--baseline]
 #   --baseline: the directory is from a boot that still has RyzentoshSSE (d079c0c); P1 then expects the stand-in loaded.
 # Prints one line per check and a verdict: ABORT / PASS / PASS WITH COST / STALL / INCOMPLETE.
-# Thresholds follow the PLATFORM Project Architect's reference analyzer (ownback/Ryzentosh-PLATFORM tools/bench/e1_analyze.py,
+# Thresholds follow the PLATFORM Lead's reference analyzer (ownback/Ryzentosh-PLATFORM tools/bench/e1_analyze.py,
 # docs/LLMs/bench/E1-SSE.md): PASS_MAX 5 s, CRASH_LOOP_RUNS 3, retries only in passd/nfcd/seserviced. One deliberate
 # difference is printed when it matters: a run count >= 3 alone is not called a crash loop here (passd is on-demand and
 # the script itself starts it several times); it needs a crash report or a crash signal too.
@@ -140,7 +140,7 @@ res['P3'] = (None if retries is None else not others,
              'log query missing or failed (see sse-retries.err)' if retries is None else
              f'retries per process: {summary or "none"}; outside passd/nfcd/seserviced: {others}' +
              (f'  (UI processes {ui_others}: e1_analyze.py says ABORT; the #4 plan may call this the PASS-WITH-COST case: '
-              'ask the PLATFORM Project Architect before rolling back on this alone)' if ui_others else ''))
+              'ask the PLATFORM Lead before rolling back on this alone)' if ui_others else ''))
 
 
 # P4: PassKit canMakePayments timing, cold then warm (<= 5 s pass, more = cost; still blocked after 90 s = stall).
