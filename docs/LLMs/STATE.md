@@ -1,5 +1,14 @@
 # STATE: Ryzentosh-EFI
 
+## 2026-12-12 - B1 candidate: RyzentoshCPUPM PlugIn (draft)
+
+- `feat/14-cpu-pm-plugin`: one `Kernel/Add` entry added directly after RyzentoshCPUMCEBlock (idx 8):
+  `RyzentoshCPU.kext/Contents/PlugIns/RyzentoshCPUPM.kext`, `Contents/MacOS/RyzentoshCPUPM`, 25.0.0-25.99.99, enabled.
+  `EFI/OC/config.plist` is the only config. Draft, paired with Ryzentosh-CPU#10 (refs Ryzentosh#14).
+- The kext binary is not vendored here and `BINARIES.sha256` / `KEXTS.md` are unchanged: the PlugIn binary lands with the
+  tested Ryzentosh-CPU build, before this PR leaves draft. Until then the entry has nothing to load.
+- Rollback: set the entry's `Enabled` to false (ADR-0002 section 9).
+
 ## 2026-12-09 — Workflow policy sync
 
 - Instruction files now follow the central ADR-0007 workflow: this component thread is led by a Project Architect; implementation, testing, and independent review are delegated as scoped roles.

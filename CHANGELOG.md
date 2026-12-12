@@ -3,6 +3,7 @@
 Format: [Keep a Changelog](https://keepachangelog.com/). Release stages: research → alpha → beta → stable.
 
 ## [Unreleased]
+- B1 candidate (draft, paired with Ryzentosh-CPU#10): `Kernel/Add` entry for the RyzentoshCPUPM PlugIn after RyzentoshCPUMCEBlock; its binary lands with the tested CPU build.
 - **Release 0.1.0-alpha RC (#37):** `EFI/OC/config.plist` is the release config (SIP on, Apple Secure Boot Default,
   boot-args `pci=0x8000000`, no file log, ScanPolicy 0); `release/overlay.py` generates the bench overlays (`rc`,
   `reltest`, `postrc`) and checks them. Soak 12 h 27 min on the `rc` tree, all samples clean; the release config booted,
