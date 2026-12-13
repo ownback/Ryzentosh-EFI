@@ -1,5 +1,40 @@
 # STATE: Ryzentosh-EFI
 
+## 2026-12-13 — B1: RyzentoshCPUPM PlugIn, pinned build (PR #43)
+
+- `feat/14-cpu-pm-plugin`: one `Kernel/Add` entry added directly after RyzentoshCPUMCEBlock (idx 8):
+  `RyzentoshCPU.kext/Contents/PlugIns/RyzentoshCPUPM.kext`, `Contents/MacOS/RyzentoshCPUPM`, 25.0.0-25.99.99, enabled.
+  `EFI/OC/config.plist` is the only config. Paired with Ryzentosh-CPU#10 (refs Ryzentosh#14).
+- The binary is pinned: `EFI/BINARIES.sha256` now lists six RyzentoshCPU files (the PM PlugIn's Info.plist and binary are new;
+  the main and MCEBlock binaries changed) and `KEXTS.md` row 8a names the source, Ryzentosh-CPU merged main
+  `9ab1fe6a8fe13255cff83fd3e26ab81f9c70ae72` (PR #10, untagged).
+- Reproduction (2026-12-13, bench): a plain `make kext && make package` in `/tmp/rcpu-r5` (Apple clang 21.0.0
+  clang-2100.1.1.101, SDK 26.5) matched the tested build byte for byte. PM binary sha256 `6e9fd3bf…f770`, PM LC_UUID
+  `4BEF1065-6C26-39A9-9C66-FE30CD1ECC34`, kext tree `0e64d443…46cf`, `RyzentoshCPU-0.1.0.zip` `d0ee1b71…90ca` (full hashes in
+  `KEXTS.md`). LC_UUID depends on the build directory (the Makefile debug-prefix-map misses `/private/tmp`; ownback/Ryzentosh#99),
+  so the directory is part of the recipe.
+- Result of the CPU#10 test: C2 shows no regression against a matched hlt (mean 28.44 W vs 28.7 W, early boot), and there is
+  **no idle-power saving** on this board. The PlugIn ships for parity. S3 with B1 is untested (ownback/Ryzentosh#98).
+- Staging (2026-12-13): staged on the internal disk under this PR's lock with the dev `postrc` profile (sha_tree `8e680c09…`).
+  One OpenCore hang at 15:45Z on a warm reboot after a macOS shutdown stall: a 3-line log ending at "Missing compatible GOP",
+  before kext injection. The same tree booted cleanly at 16:02Z: RyzentoshCPUPM `CStatesRegistered` = Yes, C2 io 0x414,
+  C3 io 0x415.
+- Release-security boot (2026-12-13): B1 staged with the `rc` overlay (SIP on, csr 00000000; SecureBootModel Default;
+  sha_tree `529a1a5999a6…`) booted at 16:25Z on the dev install: booted_from internal, no flags or panics,
+  com.ryzentosh.cpu, .mceblock and .pm loaded, `CStatesRegistered` = Yes, and the OpenCore log reaches EXITBS. The internal EFI
+  was then restaged to the dev `postrc` B1 tree (sha_tree `8e680c09…`, the tree that booted cleanly at 16:02Z), and the EFI
+  lock is released.
+- Ship decision (owner, option B, https://github.com/ownback/Ryzentosh-EFI/pull/43#issuecomment-7675861279): B1 ships
+  **without a USB promotion**. The daily install keeps the old USB tree and has no B1. The `tools/efi-stage --promote` dry run
+  had refused, because promoting is the first daily migration to the whole hygiene tree (SIP and SecureBootModel change,
+  VermilionAudio and others dropped); that migration is ownback/Ryzentosh#100.
+- Open tests besides S3 (#98): rollback drill C6, driver latency-limit C3 and panic-in-C3 C9, all deferred to
+  ownback/Ryzentosh#91; the 12 h soak C5 and the 30 min audio half of C10 were cancelled by the owner (2026-12-12, no
+  benchmark over 5 min).
+- Rollback: set the entry's `Enabled` to false (ADR-0002 section 9). This is **undrilled** (C6 not run).
+- Next: ownback/Ryzentosh#100 (first daily migration and promotion), ownback/Ryzentosh#99 (build-directory-independent
+  LC_UUID), and the deferred CPU tests in ownback/Ryzentosh#91.
+
 ## 2026-12-09 — Workflow policy sync
 
 - Instruction files now follow the central ADR-0007 workflow: this component thread is led by a Project Architect; implementation, testing, and independent review are delegated as scoped roles.
