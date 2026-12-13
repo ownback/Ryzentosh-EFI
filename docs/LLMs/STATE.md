@@ -1,12 +1,21 @@
 # STATE: Ryzentosh-EFI
 
-## 2026-12-12 - B1 candidate: RyzentoshCPUPM PlugIn (draft)
+## 2026-12-13 - B1: RyzentoshCPUPM PlugIn, pinned build (PR #43)
 
 - `feat/14-cpu-pm-plugin`: one `Kernel/Add` entry added directly after RyzentoshCPUMCEBlock (idx 8):
   `RyzentoshCPU.kext/Contents/PlugIns/RyzentoshCPUPM.kext`, `Contents/MacOS/RyzentoshCPUPM`, 25.0.0-25.99.99, enabled.
-  `EFI/OC/config.plist` is the only config. Draft, paired with Ryzentosh-CPU#10 (refs Ryzentosh#14).
-- The kext binary is not vendored here and `BINARIES.sha256` / `KEXTS.md` are unchanged: the PlugIn binary lands with the
-  tested Ryzentosh-CPU build, before this PR leaves draft. Until then the entry has nothing to load.
+  `EFI/OC/config.plist` is the only config. Paired with Ryzentosh-CPU#10 (refs Ryzentosh#14).
+- The binary is pinned: `EFI/BINARIES.sha256` now lists six RyzentoshCPU files (the PM PlugIn's Info.plist and binary are new;
+  the main and MCEBlock binaries changed) and `KEXTS.md` row 8a names the source, Ryzentosh-CPU merged main
+  `9ab1fe6a8fe13255cff83fd3e26ab81f9c70ae72` (PR #10, untagged).
+- Reproduction (2026-12-13, bench): a plain `make kext && make package` in `/tmp/rcpu-r5` (Apple clang 21.0.0
+  clang-2100.1.1.101, SDK 26.5) matched the tested build byte for byte. PM binary sha256 `6e9fd3bf…f770`, PM LC_UUID
+  `4BEF1065-6C26-39A9-9C66-FE30CD1ECC34`, kext tree `0e64d443…46cf`, `RyzentoshCPU-0.1.0.zip` `d0ee1b71…90ca` (full hashes in
+  `KEXTS.md`). LC_UUID depends on the build directory (the Makefile debug-prefix-map misses `/private/tmp`; ownback/Ryzentosh#99),
+  so the directory is part of the recipe.
+- Result of the CPU#10 test: C2 shows no regression against a matched hlt (28.44 W vs 28.7 W), and there is **no idle-power
+  saving** on this board. The PlugIn ships for parity. S3 with B1 is untested (ownback/Ryzentosh#98).
+- Next: stage under this PR's lock, promote to USB (first real use of `tools/efi-stage --promote`), owner F8 confirmation.
 - Rollback: set the entry's `Enabled` to false (ADR-0002 section 9).
 
 ## 2026-12-09 — Workflow policy sync
