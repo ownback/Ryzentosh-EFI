@@ -18,14 +18,22 @@
 - Staging (2026-12-13): staged on the internal disk under this PR's lock with the dev `postrc` profile (sha_tree `8e680c09…`).
   One OpenCore hang at 15:45Z on a warm reboot after a macOS shutdown stall: a 3-line log ending at "Missing compatible GOP",
   before kext injection. The same tree booted cleanly at 16:02Z: RyzentoshCPUPM `CStatesRegistered` = Yes, C2 io 0x414,
-  C3 io 0x415. B1 has **not** yet booted with the release profile (SIP on, SecureBootModel Default).
-- Promotion: the `tools/efi-stage --promote` dry run refused, because promoting is the first daily migration to the whole
-  hygiene tree (SIP and SecureBootModel change, VermilionAudio and others dropped). Awaiting the owner's decision.
+  C3 io 0x415.
+- Release-security boot (2026-12-13): B1 staged with the `rc` overlay (SIP on, csr 00000000; SecureBootModel Default;
+  sha_tree `529a1a5999a6…`) booted at 16:25Z on the dev install: booted_from internal, no flags or panics,
+  com.ryzentosh.cpu, .mceblock and .pm loaded, `CStatesRegistered` = Yes, and the OpenCore log reaches EXITBS. The internal EFI
+  was then restaged to the dev `postrc` B1 tree (sha_tree `8e680c09…`, the tree that booted cleanly at 16:02Z), and the EFI
+  lock is released.
+- Ship decision (owner, option B, https://github.com/ownback/Ryzentosh-EFI/pull/43#issuecomment-7675861279): B1 ships
+  **without a USB promotion**. The daily install keeps the old USB tree and has no B1. The `tools/efi-stage --promote` dry run
+  had refused, because promoting is the first daily migration to the whole hygiene tree (SIP and SecureBootModel change,
+  VermilionAudio and others dropped); that migration is ownback/Ryzentosh#100.
 - Open tests besides S3 (#98): rollback drill C6, driver latency-limit C3 and panic-in-C3 C9, all deferred to
   ownback/Ryzentosh#91; the 12 h soak C5 and the 30 min audio half of C10 were cancelled by the owner (2026-12-12, no
   benchmark over 5 min).
 - Rollback: set the entry's `Enabled` to false (ADR-0002 section 9). This is **undrilled** (C6 not run).
-- Next: the owner decides on the promotion; then promote to USB, owner F8 confirmation, and a release-profile boot of B1.
+- Next: ownback/Ryzentosh#100 (first daily migration and promotion), ownback/Ryzentosh#99 (build-directory-independent
+  LC_UUID), and the deferred CPU tests in ownback/Ryzentosh#91.
 
 ## 2026-12-09 — Workflow policy sync
 
