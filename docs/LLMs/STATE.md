@@ -1,6 +1,6 @@
 # STATE: Ryzentosh-EFI
 
-## 2026-12-13 - B1: RyzentoshCPUPM PlugIn, pinned build (PR #43)
+## 2026-12-13 — B1: RyzentoshCPUPM PlugIn, pinned build (PR #43)
 
 - `feat/14-cpu-pm-plugin`: one `Kernel/Add` entry added directly after RyzentoshCPUMCEBlock (idx 8):
   `RyzentoshCPU.kext/Contents/PlugIns/RyzentoshCPUPM.kext`, `Contents/MacOS/RyzentoshCPUPM`, 25.0.0-25.99.99, enabled.
@@ -13,10 +13,19 @@
   `4BEF1065-6C26-39A9-9C66-FE30CD1ECC34`, kext tree `0e64d443…46cf`, `RyzentoshCPU-0.1.0.zip` `d0ee1b71…90ca` (full hashes in
   `KEXTS.md`). LC_UUID depends on the build directory (the Makefile debug-prefix-map misses `/private/tmp`; ownback/Ryzentosh#99),
   so the directory is part of the recipe.
-- Result of the CPU#10 test: C2 shows no regression against a matched hlt (28.44 W vs 28.7 W), and there is **no idle-power
-  saving** on this board. The PlugIn ships for parity. S3 with B1 is untested (ownback/Ryzentosh#98).
-- Next: stage under this PR's lock, promote to USB (first real use of `tools/efi-stage --promote`), owner F8 confirmation.
-- Rollback: set the entry's `Enabled` to false (ADR-0002 section 9).
+- Result of the CPU#10 test: C2 shows no regression against a matched hlt (mean 28.44 W vs 28.7 W, early boot), and there is
+  **no idle-power saving** on this board. The PlugIn ships for parity. S3 with B1 is untested (ownback/Ryzentosh#98).
+- Staging (2026-12-13): staged on the internal disk under this PR's lock with the dev `postrc` profile (sha_tree `8e680c09…`).
+  One OpenCore hang at 15:45Z on a warm reboot after a macOS shutdown stall: a 3-line log ending at "Missing compatible GOP",
+  before kext injection. The same tree booted cleanly at 16:02Z: RyzentoshCPUPM `CStatesRegistered` = Yes, C2 io 0x414,
+  C3 io 0x415. B1 has **not** yet booted with the release profile (SIP on, SecureBootModel Default).
+- Promotion: the `tools/efi-stage --promote` dry run refused, because promoting is the first daily migration to the whole
+  hygiene tree (SIP and SecureBootModel change, VermilionAudio and others dropped). Awaiting the owner's decision.
+- Open tests besides S3 (#98): rollback drill C6, driver latency-limit C3 and panic-in-C3 C9, all deferred to
+  ownback/Ryzentosh#91; the 12 h soak C5 and the 30 min audio half of C10 were cancelled by the owner (2026-12-12, no
+  benchmark over 5 min).
+- Rollback: set the entry's `Enabled` to false (ADR-0002 section 9). This is **undrilled** (C6 not run).
+- Next: the owner decides on the promotion; then promote to USB, owner F8 confirmation, and a release-profile boot of B1.
 
 ## 2026-12-09 — Workflow policy sync
 
